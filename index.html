@@ -1,0 +1,2001 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YT Analyzer Pro — محلل سكربتات يوتيوب</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#080c14;--bg2:#0e1220;--bg3:#131826;--bg4:#181f30;
+  --bdr:#1e2840;--bdr2:#28345a;
+  --acc:#7c6fff;--acc2:#a89fff;--acc3:#5548dd;
+  --yt:#ff0033;--gold:#f5c518;--red:#ff4466;--grn:#22c55e;--cyn:#06b6d4;--org:#f97316;
+  --txt:#dde2f0;--txt2:#8892aa;--txt3:#525e7a;
+  --card:#0d1223;--card2:#111828;
+  --r:12px;--r2:7px;--sh:0 4px 30px rgba(0,0,0,.5);--glow:0 0 25px rgba(124,111,255,.35);
+}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:'Cairo',sans-serif;direction:rtl;}
+*::-webkit-scrollbar{width:5px;height:5px;}
+*::-webkit-scrollbar-track{background:var(--bg2);}
+*::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:3px;}
+
+/* ══ SPLASH ══ */
+.splash{position:fixed;inset:0;z-index:1000;background:#0a0a0a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;animation:splashBg 2.4s ease forwards;}
+@keyframes splashBg{0%,70%{opacity:1;}100%{opacity:1;}}
+.splash-logo{width:150px;height:105px;background:var(--yt);border-radius:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 90px rgba(255,0,51,.55);animation:logoIn .9s cubic-bezier(.2,1.4,.4,1) both, logoPulse 1.6s .9s ease-in-out infinite;}
+@keyframes logoIn{0%{transform:scale(0) rotate(-30deg);opacity:0;}60%{transform:scale(1.15) rotate(4deg);}100%{transform:scale(1) rotate(0);opacity:1;}}
+@keyframes logoPulse{0%,100%{box-shadow:0 0 60px rgba(255,0,51,.4);}50%{box-shadow:0 0 110px rgba(255,0,51,.75);}}
+.splash-tri{width:0;height:0;border-top:26px solid transparent;border-bottom:26px solid transparent;border-right:44px solid #fff;margin-right:-6px;}
+.splash-name{font-size:1.35rem;font-weight:900;color:#fff;letter-spacing:.5px;opacity:0;animation:fadeUp .6s .7s both;}
+.splash-name span{color:var(--yt);}
+.splash-bar{width:220px;height:4px;background:#222;border-radius:3px;overflow:hidden;}
+.splash-fill{height:100%;width:0;background:linear-gradient(90deg,var(--yt),#ff6b6b);border-radius:3px;animation:fill 2s .3s ease forwards;}
+@keyframes fill{to{width:100%;}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+.splash.fadeout{animation:fadeOut .5s ease forwards;}
+@keyframes fadeOut{to{opacity:0;visibility:hidden;}}
+
+/* ══ MODE SELECT ══ */
+.mode-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 25%,#141034 0%,var(--bg) 65%);}
+.mode-box{max-width:860px;width:100%;}
+.mode-hero{text-align:center;margin-bottom:36px;}
+.mode-yt{font-size:3.4rem;margin-bottom:10px;filter:drop-shadow(0 0 24px rgba(255,0,51,.5));}
+.mode-title{font-size:2rem;font-weight:900;background:linear-gradient(135deg,#fff,var(--acc2),var(--cyn));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px;}
+.mode-sub{color:var(--txt2);font-size:.92rem;}
+.mode-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.mcard{background:var(--card);border:2px solid var(--bdr);border-radius:16px;padding:26px 18px;cursor:pointer;text-align:center;transition:.22s;position:relative;overflow:hidden;}
+.mcard::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,rgba(124,111,255,.14),transparent 70%);opacity:0;transition:.22s;}
+.mcard:hover::before{opacity:1;}
+.mcard:hover,.mcard.on{border-color:var(--acc);transform:translateY(-4px);box-shadow:0 14px 40px rgba(124,111,255,.25);}
+.mcard-ico{font-size:2.6rem;margin-bottom:10px;}
+.mcard-lbl{font-size:1.05rem;font-weight:900;margin-bottom:5px;}
+.mcard-desc{font-size:.74rem;color:var(--txt2);line-height:1.6;}
+.mode-foot{text-align:center;margin-top:26px;color:var(--txt3);font-size:.72rem;}
+
+/* ══ APP LAYOUT ══ */
+.app{display:flex;flex-direction:column;min-height:100vh;}
+.hdr{position:sticky;top:0;z-index:200;background:rgba(8,12,20,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--bdr);padding:0 18px;}
+.hdr-inner{max-width:1440px;margin:0 auto;display:flex;align-items:center;gap:14px;height:60px;}
+.logo{font-size:1.1rem;font-weight:900;white-space:nowrap;display:flex;align-items:center;gap:8px;cursor:pointer;}
+.logo-badge{width:30px;height:21px;background:var(--yt);border-radius:5px;display:inline-flex;align-items:center;justify-content:center;}
+.logo-badge i{width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-right:8px solid #fff;margin-right:-2px;}
+.logo span{background:linear-gradient(135deg,var(--acc2),var(--cyn));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.mode-row{display:flex;gap:6px;margin-right:auto;}
+.mbadge{padding:4px 14px;border-radius:20px;font-size:.75rem;font-weight:700;cursor:pointer;border:1.5px solid var(--bdr2);color:var(--txt2);transition:.2s;background:transparent;font-family:'Cairo',sans-serif;}
+.mbadge.on{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:var(--glow);}
+.upill{background:var(--bg3);border:1px solid var(--bdr);border-radius:20px;padding:3px 12px;font-size:.75rem;color:var(--txt2);white-space:nowrap;}
+.conn-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-left:4px;}
+.tabbar{background:var(--bg2);border-bottom:1px solid var(--bdr);overflow-x:auto;scrollbar-width:none;}
+.tabbar::-webkit-scrollbar{display:none;}
+.tabs{display:flex;max-width:1440px;margin:0 auto;padding:0 14px;gap:1px;}
+.tab{display:flex;align-items:center;gap:5px;padding:11px 14px;font-size:.78rem;font-weight:700;cursor:pointer;border-bottom:2.5px solid transparent;color:var(--txt2);white-space:nowrap;transition:.18s;border-radius:6px 6px 0 0;user-select:none;}
+.tab:hover{color:var(--txt);background:var(--bg3);}
+.tab.on{color:var(--acc2);border-bottom-color:var(--acc);background:linear-gradient(180deg,transparent,rgba(124,111,255,.1));}
+.main{flex:1;max-width:1440px;margin:0 auto;width:100%;padding:22px 18px;display:flex;flex-direction:column;gap:16px;}
+.card{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:20px;box-shadow:var(--sh);animation:cardIn .3s ease;}
+@keyframes cardIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+.card2{background:var(--card2);border:1px solid var(--bdr);border-radius:var(--r2);padding:14px;}
+.ctitle{font-size:.95rem;font-weight:800;color:var(--acc2);margin-bottom:14px;display:flex;align-items:center;gap:7px;}
+.stitle{font-size:1rem;font-weight:800;color:var(--txt);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--bdr);}
+textarea,input,select{width:100%;background:var(--bg3);border:1.5px solid var(--bdr);border-radius:var(--r2);color:var(--txt);font-family:'Cairo',sans-serif;font-size:.87rem;padding:10px 13px;outline:none;transition:border-color .18s;direction:rtl;}
+textarea:focus,input:focus,select:focus{border-color:var(--acc);}
+textarea{resize:vertical;line-height:1.75;}
+select option{background:var(--bg3);}
+label{display:block;font-size:.78rem;color:var(--txt2);margin-bottom:5px;font-weight:700;}
+.wc{display:flex;gap:10px;margin-top:4px;font-size:.7rem;color:var(--txt3);}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 18px;border-radius:var(--r2);font-family:'Cairo',sans-serif;font-size:.84rem;font-weight:800;cursor:pointer;border:none;transition:.18s;line-height:1;}
+.btn-p{background:linear-gradient(135deg,var(--acc),var(--acc3));color:#fff;box-shadow:0 4px 16px rgba(124,111,255,.4);}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(124,111,255,.55);}
+.btn-p:disabled{opacity:.45;transform:none;cursor:not-allowed;}
+.btn-yt{background:linear-gradient(135deg,#ff0033,#b3001f);color:#fff;box-shadow:0 4px 16px rgba(255,0,51,.35);}
+.btn-yt:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(255,0,51,.5);}
+.btn-yt:disabled{opacity:.45;transform:none;cursor:not-allowed;}
+.btn-s{background:var(--bg3);color:var(--txt);border:1px solid var(--bdr2);}
+.btn-s:hover{border-color:var(--acc);color:var(--acc2);}
+.btn-gold{background:linear-gradient(135deg,var(--gold),#e09600);color:#000;}
+.btn-red{background:linear-gradient(135deg,var(--red),#cc1133);color:#fff;}
+.btn-grn{background:linear-gradient(135deg,var(--grn),#15803d);color:#fff;}
+.btn-sm{padding:5px 12px;font-size:.76rem;}
+.btn-xs{padding:3px 9px;font-size:.7rem;}
+.chips{display:flex;flex-wrap:wrap;gap:7px;}
+.chip{padding:5px 12px;border-radius:16px;font-size:.76rem;font-weight:700;cursor:pointer;border:1.5px solid var(--bdr2);color:var(--txt2);background:transparent;transition:.15s;user-select:none;}
+.chip:hover{border-color:var(--acc);color:var(--acc2);}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff;}
+.tog{display:flex;background:var(--bg3);border:1px solid var(--bdr);border-radius:var(--r2);overflow:hidden;}
+.tog-btn{flex:1;padding:7px 10px;font-size:.78rem;font-weight:700;cursor:pointer;border:none;background:transparent;color:var(--txt2);transition:.15s;font-family:'Cairo',sans-serif;}
+.tog-btn.on{background:var(--acc);color:#fff;}
+.rbox{position:relative;}
+.result{background:var(--bg3);border:1px solid var(--bdr);border-radius:var(--r2);padding:15px;line-height:1.85;white-space:pre-wrap;font-size:.86rem;color:var(--txt);direction:rtl;min-height:80px;}
+.cbtn{position:absolute;left:8px;top:8px;padding:3px 9px;font-size:.68rem;background:var(--bg4);border:1px solid var(--bdr2);border-radius:5px;cursor:pointer;color:var(--txt2);transition:.15s;font-family:'Cairo',sans-serif;}
+.cbtn:hover{color:var(--acc2);border-color:var(--acc);}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp .65s linear infinite;flex-shrink:0;}
+@keyframes sp{to{transform:rotate(360deg);}}
+.loading-row{display:flex;align-items:center;gap:10px;color:var(--txt2);font-size:.85rem;padding:14px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:15px;}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;}
+.col{display:flex;flex-direction:column;gap:13px;}
+.row-c{display:flex;gap:11px;align-items:center;}
+.f1{flex:1;}
+.al{padding:11px 15px;border-radius:var(--r2);font-size:.83rem;line-height:1.7;}
+.al-i{background:rgba(6,182,212,.08);border:1px solid rgba(6,182,212,.3);color:var(--cyn);}
+.al-w{background:rgba(245,197,24,.08);border:1px solid rgba(245,197,24,.25);color:var(--gold);}
+.al-s{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25);color:var(--grn);}
+.al-r{background:rgba(255,68,102,.08);border:1px solid rgba(255,68,102,.25);color:var(--red);}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.7rem;font-weight:800;}
+.ta{background:rgba(124,111,255,.18);color:var(--acc2);}
+.tg{background:rgba(245,197,24,.15);color:var(--gold);}
+.ts{background:rgba(34,197,94,.15);color:var(--grn);}
+.tr{background:rgba(255,68,102,.15);color:var(--red);}
+.tc{background:rgba(6,182,212,.15);color:var(--cyn);}
+.ty{background:rgba(255,0,51,.15);color:#ff4d6d;}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;}
+.sc{background:var(--card2);border:1px solid var(--bdr);border-radius:var(--r2);padding:14px;text-align:center;}
+.sn{font-size:1.4rem;font-weight:900;color:var(--acc2);}
+.sl{font-size:.72rem;color:var(--txt3);margin-top:3px;}
+.ob{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 30%,#0d1530 0%,var(--bg) 65%);}
+.ob-card{background:var(--card);border:1px solid var(--bdr2);border-radius:18px;padding:38px;max-width:600px;width:100%;box-shadow:0 24px 80px rgba(0,0,0,.6);}
+.ob-title{font-size:1.6rem;font-weight:900;text-align:center;margin-bottom:6px;background:linear-gradient(135deg,var(--acc2),var(--cyn));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.ob-sub{text-align:center;color:var(--txt2);font-size:.88rem;margin-bottom:28px;}
+.ob-prog{display:flex;gap:5px;justify-content:center;margin-bottom:28px;}
+.ob-dot{width:30px;height:3.5px;border-radius:2px;background:var(--bdr);transition:.3s;}
+.ob-dot.d{background:var(--acc);}
+.ob-q{font-size:1.05rem;font-weight:800;margin-bottom:14px;}
+.chat-wrap{display:flex;flex-direction:column;height:58vh;background:var(--bg3);border-radius:var(--r);border:1px solid var(--bdr);overflow:hidden;}
+.chat-msgs{flex:1;overflow-y:auto;padding:15px;display:flex;flex-direction:column;gap:11px;}
+.cmsg{max-width:82%;padding:11px 15px;border-radius:12px;font-size:.86rem;line-height:1.75;word-break:break-word;}
+.cmsg.u{background:linear-gradient(135deg,var(--acc),var(--acc3));color:#fff;margin-left:auto;border-radius:12px 2px 12px 12px;}
+.cmsg.a{background:var(--card2);border:1px solid var(--bdr2);color:var(--txt);border-radius:2px 12px 12px 12px;}
+.cmsg-lbl{font-size:.66rem;color:var(--txt3);margin-bottom:4px;}
+.chat-input{display:flex;gap:9px;padding:11px;border-top:1px solid var(--bdr);}
+.chat-input input{flex:1;}
+.phase-steps{display:flex;gap:6px;flex-wrap:wrap;}
+.pstep{padding:6px 14px;border-radius:20px;font-size:.76rem;font-weight:800;cursor:pointer;border:1.5px solid var(--bdr2);color:var(--txt2);background:transparent;transition:.18s;font-family:'Cairo',sans-serif;}
+.pstep:hover{border-color:var(--acc2);color:var(--acc2);}
+.pstep.done{background:rgba(34,197,94,.15);border-color:var(--grn);color:var(--grn);}
+.act-item{display:flex;gap:8px;align-items:center;font-size:.8rem;padding:6px 0;border-bottom:1px solid var(--bdr);}
+.act-time{color:var(--txt3);flex-shrink:0;font-size:.72rem;}
+.act-msg{color:var(--txt2);}
+.gcard{cursor:pointer;border:2px solid var(--bdr);border-radius:var(--r2);padding:14px;background:var(--card2);transition:.18s;}
+.gcard:hover,.gcard.on{border-color:var(--acc);background:rgba(124,111,255,.08);}
+.gcard-ico{font-size:1.5rem;margin-bottom:6px;}
+.gcard-lbl{font-size:.82rem;font-weight:800;margin-bottom:3px;}
+.gcard-desc{font-size:.71rem;color:var(--txt2);}
+.scard{display:flex;gap:14px;align-items:flex-start;}
+.scard-ico{font-size:1.9rem;flex-shrink:0;}
+.scard-title{font-weight:800;margin-bottom:6px;color:var(--acc2);font-size:.93rem;}
+.scard-body{font-size:.83rem;line-height:1.75;color:var(--txt2);}
+.div{height:1px;background:var(--bdr);margin:14px 0;}
+/* ── channel cards ── */
+.ch-card{display:flex;gap:14px;align-items:center;background:var(--card2);border:1px solid var(--bdr);border-radius:var(--r);padding:14px;flex-wrap:wrap;}
+.ch-av{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--bdr2);flex-shrink:0;}
+.ch-name{font-weight:900;font-size:.95rem;}
+.ch-sub{font-size:.72rem;color:var(--txt3);}
+.ch-stats{display:flex;gap:14px;flex-wrap:wrap;font-size:.76rem;color:var(--txt2);}
+.vid-row{display:flex;gap:12px;align-items:flex-start;padding:10px;border:1px solid var(--bdr);border-radius:var(--r2);background:var(--card2);}
+.vid-thumb{width:120px;aspect-ratio:16/9;border-radius:5px;object-fit:cover;flex-shrink:0;}
+.vid-title{font-size:.8rem;font-weight:800;line-height:1.5;}
+.vid-meta{font-size:.7rem;color:var(--txt3);margin-top:3px;}
+.perf-bar{height:5px;border-radius:3px;background:var(--bg3);margin-top:6px;overflow:hidden;}
+.perf-fill{height:100%;border-radius:3px;}
+.br-row{display:flex;align-items:center;gap:9px;margin-bottom:7px;}
+.br-lbl{font-size:.76rem;color:var(--txt2);width:130px;text-align:right;flex-shrink:0;}
+.br-track{flex:1;background:var(--bg3);border-radius:4px;height:7px;}
+.br-fill{height:7px;border-radius:4px;transition:width .5s;}
+.br-val{font-size:.74rem;font-weight:800;width:34px;text-align:left;flex-shrink:0;}
+@media(max-width:820px){.g2,.g3,.g4,.mode-grid,.stats{grid-template-columns:1fr;}.hdr-inner{flex-wrap:wrap;height:auto;padding:8px 0;gap:8px;}.mode-row{order:3;width:100%;}}
+@media(max-width:500px){.main{padding:14px 12px;}.ob-card{padding:24px 16px;}.mode-title{font-size:1.5rem;}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef, useMemo } = React;
+
+/* ══════════════════════════════════════════════════════════════
+   MEMORY — ذاكرة دائمة (localStorage)
+══════════════════════════════════════════════════════════════ */
+const MEM = {};
+const DB = {
+  get(k, d = null) {
+    try { const v = localStorage.getItem("yta:" + k); return v != null ? JSON.parse(v) : (MEM[k] !== undefined ? MEM[k] : d); }
+    catch { return MEM[k] !== undefined ? MEM[k] : d; }
+  },
+  set(k, v) { MEM[k] = v; try { localStorage.setItem("yta:" + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem("yta:" + k); } catch {} delete MEM[k]; },
+};
+
+/* ══════════════════════════════════════════════════════════════
+   CONSTANTS
+══════════════════════════════════════════════════════════════ */
+const DIALECTS = [
+  { id: "مصري", flag: "🇪🇬" }, { id: "شامي", flag: "🇸🇾" }, { id: "خليجي", flag: "🇸🇦" },
+  { id: "مغربي", flag: "🇲🇦" }, { id: "عراقي", flag: "🇮🇶" }, { id: "يمني", flag: "🇾🇪" },
+  { id: "فصحى مبسطة", flag: "🌍" },
+];
+const DRIVERS = [
+  { id: "خوف من الخسارة", icon: "😨" }, { id: "هوية وانتماء", icon: "🏴" },
+  { id: "غرور وتفوق", icon: "👑" }, { id: "فضول وسواسي", icon: "🔮" },
+  { id: "ألم حاضر", icon: "💔" }, { id: "أمل وتحول", icon: "🌟" },
+  { id: "غضب مبرر", icon: "🔥" },
+];
+const NICHES = ["تطوير الذات","ريادة الأعمال","التقنية","الصحة واللياقة","التعليم","الترفيه","الطبخ","السفر","المال والاستثمار","العلاقات","الدين والروحانيات","الرياضة","الموضة والجمال","الألعاب","السياسة والأخبار","الفن والإبداع"];
+
+const TABS_BEG = [
+  { id:"write", icon:"✍️", label:"كتابة" }, { id:"analyze", icon:"🔍", label:"تحليل" },
+  { id:"improve", icon:"⬆️", label:"تحسين" }, { id:"compare", icon:"⚔️", label:"مقارنة" },
+  { id:"shorts", icon:"⚡", label:"Shorts" }, { id:"studio", icon:"📺", label:"قناتي" },
+  { id:"secrets", icon:"🏆", label:"أسرار" }, { id:"roadmap", icon:"🗺️", label:"خارطتي" },
+];
+const TABS_PRO = [
+  { id:"dashboard", icon:"🏠", label:"لوحتي" }, { id:"studio", icon:"📺", label:"الاستوديو" },
+  { id:"write", icon:"✍️", label:"كتابة" }, { id:"analyze", icon:"🔍", label:"تحليل" },
+  { id:"improve", icon:"⬆️", label:"تحسين" }, { id:"compare", icon:"⚔️", label:"مقارنة" },
+  { id:"shorts", icon:"⚡", label:"Shorts" }, { id:"dict", icon:"📖", label:"قاموس" },
+  { id:"ideas", icon:"💡", label:"أفكار" }, { id:"rivals", icon:"🎯", label:"منافسين" },
+  { id:"audience", icon:"👥", label:"الجمهور" }, { id:"simulate", icon:"🎭", label:"محاكاة" },
+  { id:"trends", icon:"📡", label:"ترندات" }, { id:"brain", icon:"🧠", label:"خريطة المخ" },
+  { id:"generators", icon:"⚗️", label:"مولدات" }, { id:"voice", icon:"🎤", label:"بصمتي" },
+  { id:"lab", icon:"🧪", label:"مختبر" }, { id:"secrets", icon:"🏆", label:"أسرار" },
+];
+const TABS_COACH = [...TABS_PRO, { id:"coach", icon:"🎙️", label:"جلستي" }];
+
+/* ══════════════════════════════════════════════════════════════
+   AI CALL — endpoint قابل للإعداد من الإعدادات
+══════════════════════════════════════════════════════════════ */
+function getAIConfig() {
+  return { key: DB.get("gKey", ""), model: DB.get("gModel", "gemini-3.5-flash-lite") };
+}
+async function gemini(system, messages, maxTok) {
+  const cfg = getAIConfig();
+  if (!cfg.key) throw new Error("أضف مفتاح Gemini المجاني أولاً: تبويب قناتي (أو الاستوديو) › إعدادات الربط");
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(cfg.model) + ":generateContent";
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: system }] },
+    contents: messages.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+    generationConfig: { maxOutputTokens: Math.max(8192, maxTok * 3) },
+  });
+  let r;
+  for (let i = 0; i < 3; i++) {
+    r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": cfg.key }, body });
+    if (r.status !== 503) break;
+    await new Promise(res => setTimeout(res, 3000 * (i + 1)));
+  }
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 429) throw new Error("وصلت للحد المجاني. انتظر دقيقة وجرّب، وإذا تكرر جرّب بكرا.");
+  if (r.status === 503) throw new Error("الخدمة مزدحمة حالياً، جرّب بعد قليل.");
+  if (!r.ok) throw new Error((d.error && d.error.message) || "HTTP " + r.status);
+  const c = d.candidates && d.candidates[0];
+  const text = ((c && c.content && c.content.parts) || []).filter(p => !p.thought).map(p => p.text || "").join("");
+  if (!text) throw new Error("ما وصل رد من الذكاء الاصطناعي، جرّب مرة ثانية.");
+  return c.finishReason === "MAX_TOKENS" ? text + "\n\n⚠️ الرد انقطع لأنه طويل." : text;
+}
+const ai = (system, user, maxTok = 2000) => gemini(system, [{ role: "user", content: user }], maxTok);
+const aiChat = (system, messages, maxTok = 1200) => gemini(system, messages, maxTok);
+
+/* ══════════════════════════════════════════════════════════════
+   YOUTUBE DATA API — الربط الحقيقي
+══════════════════════════════════════════════════════════════ */
+async function ytFetch(endpoint, params) {
+  const key = DB.get("ytKey", "");
+  if (!key) throw new Error("أضف مفتاح YouTube API أولاً من تبويب الاستوديو › إعدادات الربط");
+  const url = `https://www.googleapis.com/youtube/v3/${endpoint}?` + new URLSearchParams({ ...params, key });
+  const r = await fetch(url);
+  const d = await r.json();
+  if (!r.ok) throw new Error(d?.error?.message || `YouTube API ${r.status}`);
+  return d;
+}
+
+function parseChannelInput(input) {
+  input = input.trim();
+  let m = input.match(/youtube\.com\/@([a-zA-Z0-9_.-]+)/);
+  if (m) return { type: "handle", value: m[1] };
+  m = input.match(/youtube\.com\/(channel|c)\/([a-zA-Z0-9_-]+)/);
+  if (m) return m[1] === "channel" ? { type: "id", value: m[2] } : { type: "handle", value: m[2] };
+  m = input.match(/youtube\.com\/user\/([a-zA-Z0-9_-]+)/);
+  if (m) return { type: "handle", value: m[1] };
+  if (input.startsWith("UC") && input.length > 20) return { type: "id", value: input };
+  if (input.startsWith("@")) return { type: "handle", value: input.slice(1) };
+  return { type: "handle", value: input.replace(/^@/, "") };
+}
+
+async function ytResolveChannel(input) {
+  const p = parseChannelInput(input);
+  let ch = null;
+  if (p.type === "id") {
+    const d = await ytFetch("channels", { part: "snippet,statistics,contentDetails", id: p.value });
+    ch = d.items?.[0];
+  } else {
+    const d = await ytFetch("channels", { part: "snippet,statistics,contentDetails", forHandle: "@" + p.value });
+    ch = d.items?.[0];
+    if (!ch) {
+      const s = await ytFetch("search", { part: "snippet", q: p.value, type: "channel", maxResults: 1 });
+      if (s.items?.[0]) {
+        const d2 = await ytFetch("channels", { part: "snippet,statistics,contentDetails", id: s.items[0].id.channelId });
+        ch = d2.items?.[0];
+      }
+    }
+  }
+  if (!ch) throw new Error("لم يتم العثور على القناة — تأكد من المعرف");
+  return ch;
+}
+
+async function ytGetVideos(channel, maxVids = 50) {
+  const uploads = channel.contentDetails?.relatedPlaylists?.uploads;
+  if (!uploads) throw new Error("تعذر الوصول لقائمة الفيديوهات");
+  const items = [];
+  let pageToken = "";
+  while (items.length < maxVids) {
+    const d = await ytFetch("playlistItems", { part: "contentDetails,snippet", playlistId: uploads, maxResults: 50, pageToken });
+    items.push(...(d.items || []));
+    pageToken = d.nextPageToken;
+    if (!pageToken || items.length >= maxVids) break;
+  }
+  const ids = items.slice(0, maxVids).map(i => i.contentDetails.videoId).filter(Boolean);
+  const vids = [];
+  for (let i = 0; i < ids.length; i += 50) {
+    const d = await ytFetch("videos", { part: "snippet,statistics,contentDetails", id: ids.slice(i, i + 50).join(",") });
+    vids.push(...(d.items || []));
+  }
+  return vids;
+}
+
+function fmtNum(n) {
+  if (n == null) return "—";
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+  return String(n);
+}
+function median(arr) {
+  const a = [...arr].sort((x, y) => x - y);
+  if (!a.length) return 0;
+  const m = Math.floor(a.length / 2);
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+}
+
+/* تحليل رياضي محلي: ناجح / عادي / فاشل مقارنة بوسيط القناة */
+function analyzeVideos(vids) {
+  const enriched = vids.map(v => {
+    const st = v.statistics || {};
+    const views = +st.viewCount || 0, likes = +st.likeCount || 0, comments = +st.commentCount || 0;
+    return {
+      id: v.id, title: v.snippet?.title, thumb: v.snippet?.thumbnails?.medium?.url || v.snippet?.thumbnails?.default?.url,
+      publishedAt: v.snippet?.publishedAt, duration: v.contentDetails?.duration,
+      views, likes, comments,
+      engagement: views ? ((likes + comments) / views) * 100 : 0,
+      hour: v.snippet?.publishedAt ? new Date(v.snippet.publishedAt).getHours() : null,
+      day: v.snippet?.publishedAt ? new Date(v.snippet.publishedAt).getDay() : null,
+    };
+  }).filter(v => v.views > 0);
+  const med = median(enriched.map(v => v.views));
+  enriched.forEach(v => {
+    v.ratio = med ? v.views / med : 0;
+    v.perf = v.ratio >= 1.5 ? "winner" : v.ratio <= 0.6 ? "loser" : "avg";
+  });
+  const winners = enriched.filter(v => v.perf === "winner").sort((a, b) => b.ratio - a.ratio);
+  const losers = enriched.filter(v => v.perf === "loser").sort((a, b) => a.ratio - b.ratio);
+  const hours = {};
+  enriched.forEach(v => { if (v.hour != null) (hours[v.hour] = hours[v.hour] || []).push(v.ratio); });
+  const bestHour = Object.entries(hours).sort((a, b) => (median(b[1]) - median(a[1])))[0];
+  return {
+    median: med, total: enriched.length, winners, losers,
+    avgEng: enriched.length ? enriched.reduce((s, v) => s + v.engagement, 0) / enriched.length : 0,
+    bestHour: bestHour ? +bestHour[0] : null,
+    topWinners: winners.slice(0, 5), topLosers: losers.slice(0, 5),
+  };
+}
+
+function videoTable(list) {
+  return list.map(v =>
+    `• "${v.title}" | مشاهدات:${v.views} | نسبة للوسيط:${v.ratio.toFixed(2)}x | تفاعل:${v.engagement.toFixed(2)}% | تاريخ:${(v.publishedAt||"").slice(0,10)}`
+  ).join("\n");
+}
+
+/* ══════════════════════════════════════════════════════════════
+   UI HELPERS
+══════════════════════════════════════════════════════════════ */
+function wc(t) {
+  if (!t || !t.trim()) return { w: 0, c: 0, min: 0 };
+  const w = t.trim().split(/\s+/).length;
+  return { w, c: t.length, min: Math.ceil(w / 130) };
+}
+function SmartArea({ value, onChange, rows = 6, placeholder, label }) {
+  const s = useMemo(() => wc(value), [value]);
+  return (
+    <div>
+      {label && <label>{label}</label>}
+      <textarea value={value} onChange={onChange} rows={rows} placeholder={placeholder} />
+      {value && value.trim() && (
+        <div className="wc">
+          <span>📝 {s.w} كلمة</span><span>🔤 {s.c} حرف</span><span>⏱️ ~{s.min} د قراءة</span>
+        </div>
+      )}
+    </div>
+  );
+}
+function Spinner() { return <div className="spin" />; }
+function CopyBox({ text, label }) {
+  const [cp, setCp] = useState(false);
+  if (!text) return null;
+  return (
+    <div className="col">
+      {label && <div className="ctitle">{label}</div>}
+      <div className="rbox">
+        <div className="result">{text}</div>
+        <button className="cbtn" onClick={() => { navigator.clipboard.writeText(text); setCp(true); setTimeout(() => setCp(false), 2000); }}>
+          {cp ? "✓ تم" : "نسخ"}
+        </button>
+      </div>
+    </div>
+  );
+}
+function LoadRow({ txt = "جارٍ المعالجة…" }) {
+  return <div className="loading-row"><Spinner /> {txt}</div>;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SPLASH
+══════════════════════════════════════════════════════════════ */
+function Splash({ onDone }) {
+  const [fade, setFade] = useState(false);
+  useEffect(() => {
+    const t1 = setTimeout(() => setFade(true), 2200);
+    const t2 = setTimeout(onDone, 2650);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, []);
+  return (
+    <div className={`splash ${fade ? "fadeout" : ""}`}>
+      <div className="splash-logo"><div className="splash-tri"></div></div>
+      <div className="splash-name">YT <span>Analyzer</span> Pro</div>
+      <div className="splash-bar"><div className="splash-fill"></div></div>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   MODE SELECT
+══════════════════════════════════════════════════════════════ */
+function ModeSelect({ onPick }) {
+  const modes = [
+    { id: "beginner", ico: "🌱", lbl: "مبتدئ", desc: "8 أدوات أساسية بواجهة بسيطة — ابدأ صح من اليوم الأول" },
+    { id: "pro", ico: "🚀", lbl: "محترف", desc: "18 أداة متقدمة + ربط كامل بقناتك واستوديو يوتيوب" },
+    { id: "coach", ico: "🎙️", lbl: "لايف كوتش", desc: "مدرب شخصي يتذكرك بالكامل ويحاورك جلسة بعد جلسة" },
+  ];
+  return (
+    <div className="mode-screen">
+      <div className="mode-box">
+        <div className="mode-hero">
+          <div className="mode-yt">📺</div>
+          <div className="mode-title">محلل سكربتات يوتيوب الاحترافي</div>
+          <div className="mode-sub">ذاكرة دائمة · ربط مباشر بقناتك · تحليل الناجح والفاشل ببيانات حقيقية</div>
+        </div>
+        <div className="mode-grid">
+          {modes.map(m => (
+            <div key={m.id} className="mcard" onClick={() => onPick(m.id)}>
+              <div className="mcard-ico">{m.ico}</div>
+              <div className="mcard-lbl">{m.lbl}</div>
+              <div className="mcard-desc">{m.desc}</div>
+            </div>
+          ))}
+        </div>
+        <div className="mode-foot">🔒 بياناتك تُحفظ على جهازك، والنصوص التي تحلّلها تُرسل إلى Google Gemini</div>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   ONBOARDING
+══════════════════════════════════════════════════════════════ */
+function Onboarding({ mode, onDone, onBack }) {
+  const [step, setStep] = useState(0);
+  const [ans, setAns] = useState(DB.get("profileDraft", { name: "", niche: "", size: "", goal: "", style: "", channelUrl: "" }));
+  useEffect(() => { DB.set("profileDraft", ans); }, [ans]);
+  const QS = [
+    { k: "name", q: "ما اسمك؟ (سنخاطبك به دائماً)", type: "text", ph: "مثال: أحمد" },
+    { k: "channelUrl", q: "رابط قناتك على يوتيوب (اختياري — للربط لاحقاً)", type: "text", ph: "youtube.com/@قناتك" },
+    { k: "niche", q: "ما مجال قناتك؟", type: "chips", opts: NICHES },
+    { k: "size", q: "حجم قناتك الحالي؟", type: "chips", opts: ["أقل من 100", "100–1K", "1K–10K", "10K–100K", "أكثر من 100K"] },
+    { k: "goal", q: "هدفك الأساسي من القناة؟", type: "chips", opts: ["زيادة المشتركين", "تحقيق الدخل", "بناء علامة شخصية", "التأثير في الجمهور", "التعليم والنشر"] },
+    { k: "style", q: "كيف تصف أسلوبك في المحتوى؟", type: "chips", opts: ["تعليمي جاد", "ترفيهي خفيف", "عاطفي ملهم", "تحليلي نقدي", "قصصي سردي", "مباشر صريح"] },
+  ];
+  const cur = QS[step];
+  const ok = !!String(ans[cur.k] || "").trim() || cur.k === "channelUrl";
+  return (
+    <div className="ob">
+      <div className="ob-card">
+        <div className="ob-title">{mode === "coach" ? "🎙️ إعداد مدربك الشخصي" : "🚀 إعداد حسابك"}</div>
+        <div className="ob-sub">دعنا نتعرف عليك — كل شيء يُحفظ ويُذكر في كل جلسة</div>
+        <div className="ob-prog">{QS.map((_, i) => <div key={i} className={`ob-dot ${i <= step ? "d" : ""}`} />)}</div>
+        <div className="ob-q">{step + 1}. {cur.q}</div>
+        {cur.type === "text"
+          ? <input value={ans[cur.k]} onChange={e => setAns({ ...ans, [cur.k]: e.target.value })} placeholder={cur.ph} />
+          : <div className="chips">
+              {cur.opts.map(o => (
+                <div key={o} className={`chip ${ans[cur.k] === o ? "on" : ""}`} onClick={() => setAns({ ...ans, [cur.k]: o })}>{o}</div>
+              ))}
+            </div>
+        }
+        <div style={{ display: "flex", gap: 10, justifyContent: "space-between", marginTop: 24 }}>
+          <button className="btn btn-s" onClick={onBack}>← رجوع</button>
+          <div style={{ display: "flex", gap: 10 }}>
+            {step > 0 && <button className="btn btn-s" onClick={() => setStep(s => s - 1)}>السابق</button>}
+            <button className="btn btn-p" disabled={!ok}
+              onClick={() => { if (step < QS.length - 1) setStep(s => s + 1); else onDone(ans); }}>
+              {step === QS.length - 1 ? "ابدأ الآن 🚀" : "التالي ←"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   ROOT APP
+══════════════════════════════════════════════════════════════ */
+function App() {
+  const [ready, setReady] = useState(false);
+  const [screen, setScreen] = useState("splash");
+  const [mode, setMode] = useState(DB.get("mode", "beginner"));
+  const [tab, setTab] = useState(DB.get("tab", "write"));
+  const [profile, setProfile] = useState(DB.get("profile", null));
+  const [actLog, setActLog] = useState(DB.get("actLog", []));
+  const [coachChat, setCoachChat] = useState(DB.get("coachChat", []));
+  const [channels, setChannels] = useState(DB.get("channels", []));
+  const [R, setR] = useState(DB.get("R", {}));
+
+  useEffect(() => { setReady(true); }, []);
+
+  const goTab = t => { setTab(t); DB.set("tab", t); };
+  const setResult = (k, v) => setR(p => { const n = { ...p, [k]: v }; DB.set("R", n); return n; });
+  const log = msg => setActLog(p => { const n = [{ msg, t: Date.now() }, ...p].slice(0, 60); DB.set("actLog", n); return n; });
+  const saveProfile = p => { setProfile(p); DB.set("profile", p); DB.del("profileDraft"); };
+  const saveChannels = ch => setChannels(prev => { const n = typeof ch === "function" ? ch(prev) : ch; DB.set("channels", n); return n; });
+
+  const enterMode = m => {
+    if (m === "beginner") { setMode("beginner"); DB.set("mode", "beginner"); goTab("write"); setScreen("app"); DB.set("screen", "app"); }
+    else { setMode(m); DB.set("mode", m); setScreen("onboard"); }
+  };
+  const switchMode = m => {
+    if (m === mode) return;
+    if (m === "beginner") { setMode(m); DB.set("mode", m); goTab("write"); setScreen("app"); DB.set("screen", "app"); return; }
+    if (!profile) { setMode(m); DB.set("mode", m); setScreen("onboard"); return; }
+    setMode(m); DB.set("mode", m);
+    goTab("dashboard"); setScreen("app"); DB.set("screen", "app");
+  };
+
+  if (!ready) return null;
+  if (screen === "splash") return <Splash onDone={() => setScreen(profile ? "app" : "mode")} />;
+  if (screen === "mode") return <ModeSelect onPick={enterMode} />;
+  if (screen === "onboard")
+    return <Onboarding mode={mode} onDone={p => { saveProfile(p); goTab("dashboard"); setScreen("app"); DB.set("screen", "app"); }}
+      onBack={() => setScreen("mode")} />;
+
+  const tabs = mode === "beginner" ? TABS_BEG : mode === "coach" ? TABS_COACH : TABS_PRO;
+  const ytOk = !!DB.get("ytKey", "");
+
+  return (
+    <div className="app">
+      <header className="hdr">
+        <div className="hdr-inner">
+          <div className="logo" onClick={() => setScreen("mode")} style={{ cursor: "pointer" }}>
+            <span className="logo-badge"><i></i></span> محلل <span>السكربتات</span>
+          </div>
+          {profile && <div className="upill">👤 {profile.name}</div>}
+          <div className="upill" title="حالة الربط بيوتيوب">
+            <span className="conn-dot" style={{ background: ytOk ? "var(--grn)" : "var(--red)" }}></span>
+            {ytOk ? "YouTube متصل" : "غير مربوط"}
+          </div>
+          <div className="mode-row">
+            {[{ id: "beginner", l: "🌱 مبتدئ" }, { id: "pro", l: "🚀 محترف" }, { id: "coach", l: "🎙️ كوتش" }].map(m => (
+              <button key={m.id} className={`mbadge ${mode === m.id ? "on" : ""}`} onClick={() => switchMode(m.id)}>{m.l}</button>
+            ))}
+          </div>
+        </div>
+      </header>
+      <div className="tabbar">
+        <div className="tabs">
+          {tabs.map(t => (
+            <div key={t.id} className={`tab ${tab === t.id ? "on" : ""}`} onClick={() => goTab(t.id)}>
+              {t.icon} {t.label}
+            </div>
+          ))}
+        </div>
+      </div>
+      <main className="main">
+        {tab === "dashboard" && <Dashboard profile={profile} actLog={actLog} goTab={goTab} channels={channels} />}
+        {tab === "studio" && <Studio channels={channels} saveChannels={saveChannels} profile={profile} R={R} set={setResult} log={log} />}
+        {tab === "write" && <Write R={R} set={setResult} log={log} profile={profile} />}
+        {tab === "analyze" && <Analyze R={R} set={setResult} log={log} />}
+        {tab === "improve" && <Improve R={R} set={setResult} log={log} />}
+        {tab === "compare" && <Compare R={R} set={setResult} log={log} />}
+        {tab === "shorts" && <Shorts R={R} set={setResult} log={log} />}
+        {tab === "dict" && <Dict R={R} set={setResult} log={log} />}
+        {tab === "ideas" && <Ideas R={R} set={setResult} log={log} profile={profile} />}
+        {tab === "rivals" && <Rivals R={R} set={setResult} log={log} />}
+        {tab === "audience" && <Audience R={R} set={setResult} log={log} />}
+        {tab === "simulate" && <Simulate R={R} set={setResult} log={log} />}
+        {tab === "trends" && <Trends R={R} set={setResult} log={log} />}
+        {tab === "brain" && <Brain R={R} set={setResult} log={log} />}
+        {tab === "generators" && <Generators R={R} set={setResult} log={log} />}
+        {tab === "voice" && <Voice R={R} set={setResult} log={log} profile={profile} />}
+        {tab === "lab" && <Lab R={R} set={setResult} log={log} />}
+        {tab === "secrets" && <Secrets />}
+        {tab === "roadmap" && <Roadmap R={R} set={setResult} log={log} />}
+        {tab === "coach" && <Coach chat={coachChat} setChat={setCoachChat} profile={profile} />}
+      </main>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   DASHBOARD
+══════════════════════════════════════════════════════════════ */
+function Dashboard({ profile, actLog, goTab, channels }) {
+  const today = new Date().toLocaleDateString("ar-SA", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  const QUICK = [
+    { t: "write", l: "✍️ اكتب سكربت" }, { t: "studio", l: "📺 قناتي" }, { t: "analyze", l: "🔍 حلّل سكربت" },
+    { t: "ideas", l: "💡 أفكار" }, { t: "trends", l: "📡 ترندات" }, { t: "brain", l: "🧠 خريطة المخ" },
+    { t: "generators", l: "⚗️ مولدات" }, { t: "shorts", l: "⚡ Shorts" },
+  ];
+  const totalVids = channels.reduce((s, c) => s + (c.videos?.length || 0), 0);
+  const totalWinners = channels.reduce((s, c) => s + (c.analysis?.winners?.length || 0), 0);
+  const tip = (!profile?.size || profile.size.includes("أقل") || profile.size.includes("100–1K"))
+    ? "💡 ابدأ بربط قناتك من تبويب «الاستوديو» ثم حلّل فيديوهاتك — تعرف نقاط قوتك الحقيقية قبل أن تنشر."
+    : "🚀 استخدم «تحليل القناة الذكي» في الاستوديو لاكتشاف لماذا نجحت فيديوهاتك وفشلت أخرى — بالبيانات الحقيقية.";
+
+  return (
+    <div className="col">
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10 }}>
+          <div>
+            <div style={{ fontSize: "1.25rem", fontWeight: 900, marginBottom: 4 }}>مرحباً {profile?.name || "يا صانع المحتوى"} 👋</div>
+            <div style={{ color: "var(--txt2)", fontSize: ".82rem" }}>{today} — بياناتك محفوظة وتتذكرك في كل جلسة</div>
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {profile?.niche && <span className="tag ta">{profile.niche}</span>}
+            {profile?.size && <span className="tag tg">{profile.size}</span>}
+            {profile?.style && <span className="tag tc">{profile.style}</span>}
+          </div>
+        </div>
+      </div>
+      <div className="stats">
+        <div className="sc"><div className="sn">{channels.length}</div><div className="sl">قنوات مربوطة</div></div>
+        <div className="sc"><div className="sn">{totalVids}</div><div className="sl">فيديو محلّل</div></div>
+        <div className="sc"><div className="sn" style={{ color: "var(--grn)" }}>{totalWinners}</div><div className="sl">فيديو ناجح (فوق الوسيط ×1.5)</div></div>
+        <div className="sc"><div className="sn">{actLog.length}</div><div className="sl">نشاط</div></div>
+      </div>
+      <div className="g2">
+        <div className="card">
+          <div className="ctitle">⚡ وصول سريع</div>
+          <div className="chips">{QUICK.map(q => <div key={q.t} className="chip" onClick={() => goTab(q.t)}>{q.l}</div>)}</div>
+        </div>
+        <div className="card">
+          <div className="ctitle">📋 آخر النشاطات</div>
+          {actLog.length === 0
+            ? <div style={{ color: "var(--txt3)", fontSize: ".83rem" }}>لا نشاطات بعد — ابدأ باستخدام الأدوات!</div>
+            : <div className="col" style={{ gap: 0, maxHeight: 200, overflowY: "auto" }}>
+                {actLog.slice(0, 10).map((a, i) => (
+                  <div key={i} className="act-item">
+                    <span className="act-time">{new Date(a.t).toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" })}</span>
+                    <span className="act-msg">{a.msg}</span>
+                  </div>
+                ))}
+              </div>
+          }
+        </div>
+      </div>
+      <div className="card">
+        <div className="ctitle">🏆 الخطوة التالية الموصى بها</div>
+        <div className="al al-i">{tip}</div>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   STUDIO — الربط بيوتيوب + ذاكرة القنوات
+══════════════════════════════════════════════════════════════ */
+function Studio({ channels, saveChannels, profile, R, set, log }) {
+  const [sub, setSub] = useState("channels");
+  return (
+    <div className="col">
+      <div className="tog" style={{ maxWidth: 420 }}>
+        {[["channels", "📺 قنواتي"], ["settings", "⚙️ إعدادات الربط"]].map(([id, l]) => (
+          <button key={id} className={`tog-btn ${sub === id ? "on" : ""}`} onClick={() => setSub(id)}>{l}</button>
+        ))}
+      </div>
+      {sub === "settings"
+        ? <StudioSettings />
+        : <ChannelsPanel channels={channels} saveChannels={saveChannels} profile={profile} R={R} set={set} log={log} />}
+    </div>
+  );
+}
+
+function StudioSettings() {
+  const [ytKey, setYtKey] = useState(DB.get("ytKey", ""));
+  const [aiKey, setAiKey] = useState(DB.get("gKey", ""));
+  const [aiModel, setAiModel] = useState(DB.get("gModel", "gemini-3.5-flash-lite"));
+  const [msg, setMsg] = useState(null);
+  const [testing, setTesting] = useState(false);
+
+  const testYT = async () => {
+    if (!ytKey.trim()) return;
+    setTesting(true); setMsg(null);
+    try {
+      const d = await ytFetch("channels", { part: "snippet", id: "UC_x5XG1OV2P6uZZ5FSM9Ttw" });
+      if (d.items) setMsg({ t: "s", m: "✅ الاتصال بيوتيوب يعمل! المفتاح صحيح." });
+      else setMsg({ t: "r", m: "⚠️ استجابة غير متوقعة من يوتيوب." });
+    } catch (e) { setMsg({ t: "r", m: "❌ فشل الاتصال: " + e.message }); }
+    setTesting(false);
+  };
+
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">🔑 مفتاح YouTube Data API</div>
+        <div className="col">
+          <div className="al al-i">
+            1) افتح <b>console.cloud.google.com</b> › أنشئ مشروعاً › فعّل «YouTube Data API v3» › أنشئ مفتاح API.<br/>
+            2) الصق المفتاح هنا — يُحفظ على جهازك فقط ولا يغادر متصفحك.<br/>
+            ⚠️ مقاييس الاستوديو الخاصة (CTR، الاستبقاء الدقيق) تتطلب OAuth وتبقى في يوتيوب — نحللها هنا عبر المقارنة الرياضية بوسيط قناتك.
+          </div>
+          <div>
+            <label>مفتاح YouTube API</label>
+            <input type="password" value={ytKey} onChange={e => setYtKey(e.target.value)} placeholder="AIza..." style={{ direction: "ltr", textAlign: "left" }} />
+          </div>
+          <div className="row-c">
+            <button className="btn btn-yt" onClick={() => { DB.set("ytKey", ytKey.trim()); setMsg({ t: "s", m: "💾 تم حفظ المفتاح في الذاكرة." }); }}
+              disabled={!ytKey.trim()}>💾 حفظ المفتاح</button>
+            <button className="btn btn-grn" onClick={testYT} disabled={testing || !ytKey.trim()}>
+              {testing ? <><Spinner /> جارٍ الفحص…</> : "🔌 اختبر الاتصال"}
+            </button>
+          </div>
+          {msg && <div className={`al al-${msg.t}`}>{msg.m}</div>}
+        </div>
+      </div>
+      <div className="card">
+        <div className="stitle">🧠 الذكاء الاصطناعي (Gemini المجاني)</div>
+        <div className="col">
+          <div className="al al-i">
+            1) افتح <b>aistudio.google.com/apikey</b> وسجّل دخول بحساب Google.<br/>
+            2) اضغط Create API key وانسخ المفتاح، ولا تضيف أي بطاقة دفع.<br/>
+            3) الصقه هنا واضغط حفظ.<br/>
+            ⚠️ بالخطة المجانية ممكن Google تستخدم النصوص المرسلة لتحسين خدماتها.
+          </div>
+          <div>
+            <label>مفتاح Gemini API</label>
+            <input type="password" value={aiKey} onChange={e => setAiKey(e.target.value)} style={{ direction: "ltr", textAlign: "left" }} />
+          </div>
+          <div>
+            <label>الموديل (اتركه كما هو)</label>
+            <input value={aiModel} onChange={e => setAiModel(e.target.value)} style={{ direction: "ltr", textAlign: "left" }} />
+          </div>
+          <button className="btn btn-p" onClick={() => {
+            DB.set("gKey", aiKey.trim()); DB.set("gModel", aiModel.trim());
+            setMsg({ t: "s", m: "💾 تم الحفظ. جرّب أداة الكتابة." });
+          }}>💾 حفظ الإعدادات</button>
+          {msg && <div className={`al al-${msg.t}`}>{msg.m}</div>}
+        </div>
+      </div>
+      <div className="card">
+        <div className="stitle">🗑️ إدارة الذاكرة</div>
+        <div className="row-c" style={{ flexWrap: "wrap" }}>
+          <button className="btn btn-s" onClick={() => { if (confirm("مسح سجل النشاطات؟")) { DB.set("actLog", []); setMsg({ t: "s", m: "تم مسح النشاطات." }); } }}>مسح النشاطات</button>
+          <button className="btn btn-red" onClick={() => { if (confirm("⚠️ مسح كل الذاكرة نهائياً (القنوات، الملف الشخصي، المحادثات)؟")) { localStorage.clear(); location.reload(); } }}>
+            مسح كل الذاكرة وإعادة التعيين
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ChannelsPanel({ channels, saveChannels, profile, R, set, log }) {
+  const [input, setInput] = useState(profile?.channelUrl || "");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  const [sel, setSel] = useState(channels[0]?.id || null);
+  const [vidCount, setVidCount] = useState(50);
+
+  const add = async () => {
+    if (!input.trim()) return;
+    setBusy(true); setErr(null);
+    try {
+      const ch = await ytResolveChannel(input);
+      const stats = ch.statistics || {};
+      const entry = {
+        id: ch.id, title: ch.snippet?.title,
+        thumb: ch.snippet?.thumbnails?.default?.url,
+        subs: +stats.subscriberCount || 0, totalViews: +stats.viewCount || 0, vids: +stats.videoCount || 0,
+        addedAt: Date.now(), videos: null, analysis: null,
+      };
+      const others = channels.filter(c => c.id !== entry.id);
+      saveChannels([entry, ...others]);
+      setSel(entry.id);
+      setInput("");
+      log(`📺 ربط قناة: ${entry.title}`);
+      await loadVideos(entry.id, 50, ch);
+    } catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+
+  const loadVideos = async (chId, count = vidCount, chData = null) => {
+    setBusy(true); setErr(null);
+    try {
+      let ch = chData;
+      if (!ch) {
+        const d = await ytFetch("channels", { part: "snippet,statistics,contentDetails", id: chId });
+        ch = d.items?.[0];
+      }
+      const vids = await ytGetVideos(ch, count);
+      const analysis = analyzeVideos(vids);
+      const entry = {
+        id: ch.id, title: ch.snippet?.title, thumb: ch.snippet?.thumbnails?.default?.url,
+        subs: +ch.statistics?.subscriberCount || 0, totalViews: +ch.statistics?.viewCount || 0,
+        vids: +ch.statistics?.videoCount || 0, addedAt: Date.now(), videos: vids, analysis,
+      };
+      saveChannels(prev => prev.map(c => c.id === chId ? entry : c));
+      log(`📊 تحليل ${vids.length} فيديو — ${entry.title}`);
+    } catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+
+  const remove = chId => {
+    if (!confirm("حذف القناة من الذاكرة؟")) return;
+    saveChannels(channels.filter(c => c.id !== chId));
+    if (sel === chId) setSel(channels.find(c => c.id !== chId)?.id || null);
+  };
+
+  const cur = channels.find(c => c.id === sel);
+
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">📺 ربط قناة جديدة</div>
+        <div className="al al-w" style={{ marginBottom: 12 }}>
+          أدخل @المعرف أو رابط القناة — تُحفظ القناة والفيديوهات والتحليلات في ذاكرة الموقع تلقائياً.
+        </div>
+        <div className="row-c" style={{ flexWrap: "wrap" }}>
+          <div className="f1">
+            <input value={input} onChange={e => setInput(e.target.value)}
+              placeholder="@قناتك أو youtube.com/@قناتك أو UC..." style={{ direction: "ltr", textAlign: "left" }} />
+          </div>
+          <select style={{ width: 110 }} value={vidCount} onChange={e => setVidCount(+e.target.value)}>
+            <option value={25}>آخر 25</option><option value={50}>آخر 50</option>
+            <option value={100}>آخر 100</option><option value={150}>آخر 150</option>
+          </select>
+          <button className="btn btn-yt" onClick={add} disabled={busy || !input.trim()}>
+            {busy ? <><Spinner /> يجلب…</> : "➕ اربط وحلّل"}
+          </button>
+        </div>
+        {err && <div className="al al-r" style={{ marginTop: 10 }}>❌ {err}</div>}
+      </div>
+
+      {channels.length > 0 && (
+        <div className="col">
+          {channels.map(c => (
+            <div key={c.id} className="ch-card" style={sel === c.id ? { borderColor: "var(--yt)" } : {}}>
+              <img className="ch-av" src={c.thumb} alt="" />
+              <div className="f1">
+                <div className="ch-name">{c.title}</div>
+                <div className="ch-sub">مضافة {new Date(c.addedAt).toLocaleDateString("ar-SA")} · ID: <span style={{ direction: "ltr", display: "inline-block" }}>{c.id}</span></div>
+                <div className="ch-stats" style={{ marginTop: 5 }}>
+                  <span>👥 {fmtNum(c.subs)} مشترك</span><span>👁️ {fmtNum(c.totalViews)}</span>
+                  <span>🎬 {c.vids} فيديو</span>
+                  {c.analysis && <>
+                    <span style={{ color: "var(--grn)" }}>✅ {c.analysis.winners.length} ناجح</span>
+                    <span style={{ color: "var(--red)" }}>❌ {c.analysis.losers.length} فاشل</span>
+                    <span style={{ color: "var(--gold)" }}>📊 وسيط {fmtNum(c.analysis.median)}</span>
+                  </>}
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
+                <button className="btn btn-s btn-sm" onClick={() => { setSel(c.id); if (c.videos) return; loadVideos(c.id); }}>
+                  {sel === c.id && c.videos ? "▶ محلّلة" : "📊 حلّل"}
+                </button>
+                <button className="btn btn-s btn-sm" onClick={() => loadVideos(c.id)} disabled={busy}>🔄 تحديث</button>
+                <button className="btn btn-red btn-sm" onClick={() => remove(c.id)}>🗑️</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {cur?.analysis && <ChannelAnalysis channel={cur} R={R} set={set} log={log} />}
+    </div>
+  );
+}
+
+function ChannelAnalysis({ channel, R, set, log }) {
+  const a = channel.analysis;
+  const key = "chanAI_" + channel.id;
+  const [busyAI, setBusyAI] = useState(false);
+
+  const runAI = async () => {
+    setBusyAI(true);
+    const sys = `أنت محلل أداء يوتيوب خبير. حلّل بيانات القناة الحقيقية التالية وقدّم تقريراً مفصلاً:
+
+📊 معلومات القناة: "${channel.title}" — ${channel.subs} مشترك، ${channel.vids} فيديو، إجمالي المشاهدات ${channel.totalViews}
+📈 وسيط المشاهدات: ${a.median} — متوسط التفاعل: ${a.avgEng.toFixed(2)}%
+🕐 أفضل ساعة نشر محسوبة: ${a.bestHour != null ? a.bestHour + ":00" : "غير كافية البيانات"}
+
+🏆 أفضل 5 فيديوهات (ناجحة فوق الوسيط ×1.5):
+${videoTable(a.topWinners)}
+
+❌ أسوأ 5 فيديوهات (فاشلة تحت الوسيط ×0.6):
+${videoTable(a.topLosers)}
+
+قدّم:
+1. 🔑 لماذا نجحت الفيديوهات الناجحة؟ (أنماط مشتركة: العناوين، المواضيع، التوقيت)
+2. ⚠️ لماذا فشلت الفاشلة؟ (أنماط فشل متكررة)
+3. 📌 5 دروس عملية مستخلصة من بيانات هذه القناة بالذات
+4. 🎯 أفضل 5 مواضيع لمحاولة النجاح التالي مبنية على نمط الفائزين
+5. ⏰ خطة نشر مبنية على أفضل ساعة
+كن محدداً جداً وارجع للأرقام الحقيقية في كل نقطة.`;
+    try {
+      const r = await ai(sys, `حلّل قناة ${channel.title}`, 3000);
+      set(key, r); log(`🧠 تحليل ذكي: ${channel.title}`);
+    } catch (e) { set(key, `⚠️ خطأ: ${e.message}`); }
+    setBusyAI(false);
+  };
+
+  const PERFC = { winner: "var(--grn)", loser: "var(--red)", avg: "var(--gold)" };
+  const PERFT = { winner: "✅ ناجح", loser: "❌ فاشل", avg: "➖ عادي" };
+  const maxR = Math.max(...channel.videos.map(v => a.median ? v.views / a.median : 0), 1);
+
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">📊 تحليل «{channel.title}» — رياضياً من بيانات حقيقية</div>
+        <div className="stats" style={{ marginBottom: 14 }}>
+          <div className="sc"><div className="sn">{fmtNum(a.median)}</div><div className="sl">وسيط المشاهدات (المعيار)</div></div>
+          <div className="sc"><div className="sn" style={{ color: "var(--grn)" }}>{a.winners.length}</div><div className="sl">فيديو ناجح (×1.5+)</div></div>
+          <div className="sc"><div className="sn" style={{ color: "var(--red)" }}>{a.losers.length}</div><div className="sl">فيديو فاشل (×0.6-)</div></div>
+          <div className="sc"><div className="sn" style={{ fontSize: "1rem" }}>{a.bestHour != null ? a.bestHour + ":00" : "—"}</div><div className="sl">أفضل ساعة نشر</div></div>
+        </div>
+        <div className="al al-i">🧮 طريقة الحساب: كل فيديو يُقارن بوسيط مشاهدات القناة. فوق ×1.5 = ناجح، تحت ×0.6 = فاشل. هكذا يُقاس النجاح الحقيقي بعيداً عن أرقام المشتركين.</div>
+        <button className="btn btn-p" style={{ marginTop: 12 }} onClick={runAI} disabled={busyAI}>
+          {busyAI ? <><Spinner /> يحلل بالذكاء الاصطناعي…</> : "🧠 تحليل القناة الذكي (AI)"}
+        </button>
+      </div>
+
+      <div className="g2">
+        <div className="card">
+          <div className="ctitle" style={{ color: "var(--grn)" }}>🏆 الفيديوهات الناجحة</div>
+          <div className="col">
+            {a.topWinners.length === 0 && <div style={{ color: "var(--txt3)", fontSize: ".8rem" }}>لا فيديوهات فوق الوسيط بعد.</div>}
+            {a.topWinners.map(v => (
+              <div key={v.id} className="vid-row">
+                <img className="vid-thumb" src={v.thumb} alt="" />
+                <div className="f1">
+                  <div className="vid-title">{v.title}</div>
+                  <div className="vid-meta">👁️ {fmtNum(v.views)} · تفاعل {v.engagement.toFixed(2)}% · {v.ratio.toFixed(2)}× الوسيط</div>
+                  <div className="perf-bar"><div className="perf-fill" style={{ width: Math.min(100, (v.views / a.median / maxR) * 100) + "%", background: "var(--grn)" }}></div></div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="card">
+          <div className="ctitle" style={{ color: "var(--red)" }}>❌ الفيديوهات الفاشلة</div>
+          <div className="col">
+            {a.topLosers.length === 0 && <div style={{ color: "var(--txt3)", fontSize: ".8rem" }}>لا فاشلين — أداء موحد.</div>}
+            {a.topLosers.map(v => (
+              <div key={v.id} className="vid-row">
+                <img className="vid-thumb" src={v.thumb} alt="" />
+                <div className="f1">
+                  <div className="vid-title">{v.title}</div>
+                  <div className="vid-meta">👁️ {fmtNum(v.views)} · تفاعل {v.engagement.toFixed(2)}% · {v.ratio.toFixed(2)}× الوسيط</div>
+                  <div className="perf-bar"><div className="perf-fill" style={{ width: Math.max(3, (v.views / a.median / maxR) * 100) + "%", background: "var(--red)" }}></div></div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="ctitle">🎬 جميع الفيديوهات المُحلّلة ({channel.videos.length})</div>
+        <div className="col">
+          {channel.videos.slice(0, 30).map(v => {
+            const views = +v.statistics?.viewCount || 0;
+            const ratio = a.median ? views / a.median : 0;
+            const perf = ratio >= 1.5 ? "winner" : ratio <= 0.6 ? "loser" : "avg";
+            return (
+              <div key={v.id} className="vid-row" style={{ opacity: perf === "loser" ? .75 : 1 }}>
+                <img className="vid-thumb" src={v.snippet?.thumbnails?.medium?.url || v.snippet?.thumbnails?.default?.url} alt="" />
+                <div className="f1">
+                  <div className="vid-title">{v.snippet?.title}</div>
+                  <div className="vid-meta">
+                    👁️ {fmtNum(views)} · 👍 {fmtNum(+v.statistics?.likeCount || 0)} · 💬 {fmtNum(+v.statistics?.commentCount || 0)} · {(v.snippet?.publishedAt || "").slice(0, 10)}
+                  </div>
+                </div>
+                <span className="tag" style={{ background: PERFC[perf] + "22", color: PERFC[perf] }}>{PERFT[perf]}</span>
+              </div>
+            );
+          })}
+          {channel.videos.length > 30 && <div style={{ color: "var(--txt3)", fontSize: ".75rem", textAlign: "center" }}>… و {channel.videos.length - 30} فيديو آخر</div>}
+        </div>
+      </div>
+
+      {busyAI && <div className="card"><LoadRow txt="الذكاء الاصطناعي يقرأ أرقام قناتك…" /></div>}
+      {R[key] && <div className="card"><CopyBox text={R[key]} label={`🧠 التحليل الذكي — ${channel.title}`} /></div>}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   WRITE
+══════════════════════════════════════════════════════════════ */
+function Write({ R, set, log, profile }) {
+  const [topic, setTopic] = useState("");
+  const [dial, setDial] = useState("مصري");
+  const [drv, setDrv] = useState("فضول وسواسي");
+  const [len, setLen] = useState("متوسط");
+  const [extra, setExtra] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const run = async () => {
+    if (!topic.trim()) return;
+    setBusy(true);
+    const words = len === "قصير" ? "300–500" : len === "متوسط" ? "600–900" : "1000–1500";
+    const sys = `أنت كاتب سكربتات يوتيوب محترف متخصص في المحتوى العربي.
+اكتب سكربت يوتيوب احترافياً كاملاً باللهجة ${dial} مع توظيف المحرك النفسي "${drv}" بعمق.
+${profile ? `معلومات الصانع: المجال: ${profile.niche} | الأسلوب: ${profile.style} | الهدف: ${profile.goal}` : ""}
+${extra ? `تعليمات إضافية: ${extra}` : ""}
+بنية السكربت الإلزامية:
+🪝 HOOK (أول 15 ثانية) — مبنية على المحرك النفسي "${drv}"
+📌 المقدمة (وعد الفيديو + سبب البقاء)
+🎯 الجسم الرئيسي (3 محاور واضحة)
+💡 الخاتمة (تلخيص + تحول)
+📣 CTA قوي ومخصص
+الطول المطلوب: ${words} كلمة.
+اكتب باللهجة ${dial} بشكل أصيل وطبيعي تماماً.`;
+    try {
+      const r = await ai(sys, `موضوع الفيديو: ${topic}`, len === "طويل" ? 3500 : 2200);
+      set("write", r); log(`✍️ كتابة: ${topic.slice(0, 45)}`);
+    } catch (e) { set("write", `⚠️ خطأ: ${e.message}`); }
+    setBusy(false);
+  };
+
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">✍️ كتابة سكربت احترافي</div>
+        <div className="col">
+          <SmartArea value={topic} onChange={e => setTopic(e.target.value)} label="موضوع الفيديو" rows={3}
+            placeholder="مثال: كيف تكسب 1000$ شهرياً من مهارة واحدة تملكها بالفعل..." />
+          <div>
+            <label>اللهجة</label>
+            <div className="chips">
+              {DIALECTS.map(d => <div key={d.id} className={`chip ${dial === d.id ? "on" : ""}`} onClick={() => setDial(d.id)}>{d.flag} {d.id}</div>)}
+            </div>
+          </div>
+          <div>
+            <label>المحرك النفسي</label>
+            <div className="chips">
+              {DRIVERS.map(d => <div key={d.id} className={`chip ${drv === d.id ? "on" : ""}`} onClick={() => setDrv(d.id)}>{d.icon} {d.id}</div>)}
+            </div>
+          </div>
+          <div className="g2">
+            <div>
+              <label>طول السكربت</label>
+              <div className="tog" style={{ maxWidth: 280 }}>
+                {["قصير", "متوسط", "طويل"].map(l => <button key={l} className={`tog-btn ${len === l ? "on" : ""}`} onClick={() => setLen(l)}>{l}</button>)}
+              </div>
+            </div>
+            <div>
+              <label>تعليمات إضافية (اختياري)</label>
+              <input value={extra} onChange={e => setExtra(e.target.value)} placeholder="مثال: أضف إحصائيات، اجعله قصصياً..." />
+            </div>
+          </div>
+          <button className="btn btn-p" onClick={run} disabled={busy || !topic.trim()}>
+            {busy ? <><Spinner /> جارٍ الكتابة…</> : "✍️ اكتب السكربت"}
+          </button>
+        </div>
+      </div>
+      {busy && <div className="card"><LoadRow /></div>}
+      {!busy && R.write && <div className="card"><CopyBox text={R.write} label="📄 السكربت الكامل" /></div>}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   ANALYZE
+══════════════════════════════════════════════════════════════ */
+function Analyze({ R, set, log }) {
+  const [script, setScript] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    if (!script.trim()) return;
+    setBusy(true);
+    const sys = `أنت محلل سكربتات يوتيوب خبير. حلّل السكربت جراحياً عبر 8 محاور مع تقييم دقيق:
+
+1. 🎯 قوة الهوك (أول 15 ثانية) — /10
+2. 📖 وضوح البنية والتدفق — /10
+3. 💡 قيمة المعلومات المقدمة — /10
+4. 🔥 التأثير العاطفي — /10
+5. 🎭 الشخصية الفريدة للصوت — /10
+6. ⚡ الإيقاع وتوزيع الزخم — /10
+7. 🎬 جودة الختام والـ CTA — /10
+8. 🧠 التوظيف النفسي — /10
+
+ثم:
+✅ أقوى 3 نقاط في السكربت
+⚠️ أضعف 3 نقاط تحتاج تحسيناً
+🏆 التقييم الإجمالي: X/80 مع تصنيف (ممتاز/جيد جداً/جيد/يحتاج عمل)
+💎 توصية واحدة فورية للتحسين`;
+    try {
+      const r = await ai(sys, script, 2800);
+      set("analyze", r); log("🔍 تحليل سكربت");
+    } catch (e) { set("analyze", `⚠️ خطأ: ${e.message}`); }
+    setBusy(false);
+  };
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">🔍 التحليل الجراحي — 8 محاور</div>
+        <div className="al al-i" style={{ marginBottom: 14 }}>كلما كان السكربت أطول، كان التحليل أدق. الصق النص الكامل للحصول على أفضل نتيجة.</div>
+        <div className="col">
+          <SmartArea value={script} onChange={e => setScript(e.target.value)} label="السكربت كاملاً" rows={9} placeholder="الصق نص سكربتك هنا..." />
+          <button className="btn btn-p" onClick={run} disabled={busy || !script.trim()}>
+            {busy ? <><Spinner /> جارٍ التحليل…</> : "🔍 حلّل السكربت"}
+          </button>
+        </div>
+      </div>
+      {busy && <div className="card"><LoadRow /></div>}
+      {!busy && R.analyze && <div className="card"><CopyBox text={R.analyze} label="📊 نتيجة التحليل الجراحي" /></div>}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   IMPROVE
+══════════════════════════════════════════════════════════════ */
+function Improve({ R, set, log }) {
+  const [script, setScript] = useState("");
+  const [focus, setFocus] = useState("شامل");
+  const [busy, setBusy] = useState(false);
+  const FOCI = ["شامل", "الهوك فقط", "الإيقاع", "التأثير النفسي", "الوضوح", "الختام والـ CTA", "اللغة والأسلوب"];
+  const run = async () => {
+    if (!script.trim()) return;
+    setBusy(true);
+    const sys = `أنت محرر سكربتات يوتيوب محترف. مهمتك تحسين السكربت بمحور: "${focus}".
+قدّم:
+1. التعديلات الجملة بجملة (قبل ← بعد + سبب التعديل)
+2. السكربت المحسّن الكامل في النهاية
+3. ملخص التحسينات (3 نقاط)
+كن محدداً وعملياً، وليس نظرياً.`;
+    try {
+      const r = await ai(sys, script, 3800);
+      set("improve", r); log("⬆️ تحسين سكربت");
+    } catch (e) { set("improve", `⚠️ خطأ: ${e.message}`); }
+    setBusy(false);
+  };
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">⬆️ تحسين السكربت</div>
+        <div className="col">
+          <SmartArea value={script} onChange={e => setScript(e.target.value)} label="السكربت الأصلي" rows={8} placeholder="الصق سكربتك هنا للتحسين..." />
+          <div>
+            <label>محور التحسين</label>
+            <div className="chips">
+              {FOCI.map(f => <div key={f} className={`chip ${focus === f ? "on" : ""}`} onClick={() => setFocus(f)}>{f}</div>)}
+            </div>
+          </div>
+          <button className="btn btn-p" onClick={run} disabled={busy || !script.trim()}>
+            {busy ? <><Spinner /> جارٍ التحسين…</> : "⬆️ حسّن السكربت"}
+          </button>
+        </div>
+      </div>
+      {busy && <div className="card"><LoadRow /></div>}
+      {!busy && R.improve && <div className="card"><CopyBox text={R.improve} label="✨ التعديلات والسكربت المحسّن" /></div>}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   COMPARE
+══════════════════════════════════════════════════════════════ */
+function Compare({ R, set, log }) {
+  const [s1, setS1] = useState(""); const [s2, setS2] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    if (!s1.trim() || !s2.trim()) return;
+    setBusy(true);
+    const sys = `أنت حكم محترف لمقارنة سكربتات يوتيوب.
+1. جدول مقارنة بـ 10 معايير (هوك/بنية/قيمة/عاطفة/إيقاع/لغة/CTA/تفرد/نفسية/إجمالي) مع درجة لكل سكربت
+2. الحكم النهائي: الفائز مع 5 أسباب محددة
+3. نقاط القوة الفريدة لكل سكربت
+4. سكربت دامج يأخذ أفضل ما في الاثنين`;
+    try {
+      const r = await ai(sys, `السكربت الأول:\n${s1}\n\n---\nالسكربت الثاني:\n${s2}`, 4500);
+      set("compare", r); log("⚔️ مقارنة سكربتين");
+    } catch (e) { set("compare", `⚠️ خطأ: ${e.message}`); }
+    setBusy(false);
+  };
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">⚔️ مقارنة سكربتين + دمج الفائز</div>
+        <div className="g2">
+          <SmartArea value={s1} onChange={e => setS1(e.target.value)} label="📄 السكربت الأول" rows={8} placeholder="الصق السكربت الأول..." />
+          <SmartArea value={s2} onChange={e => setS2(e.target.value)} label="📄 السكربت الثاني" rows={8} placeholder="الصق السكربت الثاني..." />
+        </div>
+        <button className="btn btn-p" style={{ marginTop: 12 }} onClick={run} disabled={busy || !s1.trim() || !s2.trim()}>
+          {busy ? <><Spinner /> جارٍ المقارنة…</> : "⚔️ قارن وادمج"}
+        </button>
+      </div>
+      {busy && <div className="card"><LoadRow /></div>}
+      {!busy && R.compare && <div className="card"><CopyBox text={R.compare} label="🏆 الحكم + السكربت الدامج" /></div>}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SHORTS
+══════════════════════════════════════════════════════════════ */
+function Shorts({ R, set, log }) {
+  const [script, setScript] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    if (!script.trim()) return;
+    setBusy(true);
+    const sys = `أنت متخصص في تحويل سكربتات يوتيوب الطويلة إلى Shorts مستقلة.
+استخرج 4 Shorts مستقلة تماماً من السكربت التالي. لكل Short:
+🎬 العنوان (جذاب ومثير)
+⚡ الهوك (أول 5 ثوانٍ — مباشر وصادم)
+📝 النص الكامل (30–60 ثانية قراءة)
+🎯 سبب نجاحه كـ Short مستقل
+📸 نصيحة التصوير والإيقاع
+اجعل كل Short يقف وحده دون الحاجة لمشاهدة الفيديو الأصلي.`;
+    try {
+      const r = await ai(sys, script, 3200);
+      set("shorts", r); log("⚡ استخراج Shorts");
+    } catch (e) { set("shorts", `⚠️ خطأ: ${e.message}`); }
+    setBusy(false);
+  };
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">⚡ استخراج 4 YouTube Shorts</div>
+        <div className="col">
+          <SmartArea value={script} onChange={e => setScript(e.target.value)} label="السكربت الطويل" rows={8} placeholder="الصق سكربتك الطويل لاستخراج 4 Shorts منه..." />
+          <button className="btn btn-p" onClick={run} disabled={busy || !script.trim()}>
+            {busy ? <><Spinner /> جارٍ الاستخراج…</> : "⚡ استخرج 4 Shorts"}
+          </button>
+        </div>
+      </div>
+      {busy && <div className="card"><LoadRow /></div>}
+      {!busy && R.shorts && <div className="card"><CopyBox text={R.shorts} label="⚡ الـ 4 Shorts المستخلصة" /></div>}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   DICT
+══════════════════════════════════════════════════════════════ */
+function Dict({ R, set, log }) {
+  const [niche, setNiche] = useState(""); const [custom, setCustom] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    const t = niche || custom; if (!t.trim()) return;
+    setBusy(true);
+    const sys = `أنت خبير محتوى يوتيوب عربي. اصنع قاموس سكربت شامل لنيش "${t}":
+1. 🎣 20 جملة هوك جاهزة (5 لكل محرك نفسي)
+2. 🔗 15 جملة انتقال سلسة
+3. 🏁 10 طرق لإنهاء الفيديو بقوة
+4. 📣 10 عبارات CTA مميزة
+5. 🗝️ 25 مصطلح وتعبير مميز لهذا النيش
+6. ⚠️ 5 عبارات محظورة في هذا النيش (تنفّر الجمهور)
+كل شيء باللغة العربية (فصحى وعامية).`;
+    try {
+      const r = await ai(sys, `النيش: ${t}`, 3200);
+      set("dict", r); log(`📖 قاموس: ${t}`);
+    } catch (e) { set("dict", `⚠️ خطأ: ${e.message}`); }
+    setBusy(false);
+  };
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">📖 قاموس السكربتات حسب النيش</div>
+        <div className="col">
+          <div>
+            <label>اختر نيشك</label>
+            <div className="chips">
+              {NICHES.map(n => <div key={n} className={`chip ${niche === n ? "on" : ""}`} onClick={() => { setNiche(n); setCustom(""); }}>{n}</div>)}
+            </div>
+          </div>
+          <div>
+            <label>أو اكتب نيشاً مخصصاً</label>
+            <input value={custom} onChange={e => { setCustom(e.target.value); setNiche(""); }} placeholder="مثال: السيارات الكهربائية، رياضة الباركور..." />
+          </div>
+          <button className="btn btn-p" onClick={run} disabled={busy || (!niche && !custom.trim())}>
+            {busy ? <><Spinner /> جارٍ الإنشاء…</> : "📖 أنشئ القاموس"}
+          </button>
+        </div>
+      </div>
+      {busy && <div className="card"><LoadRow /></div>}
+      {!busy && R.dict && <div className="card"><CopyBox text={R.dict} label="📖 قاموس السكربتات" /></div>}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   IDEAS
+══════════════════════════════════════════════════════════════ */
+function Ideas({ R, set, log, profile }) {
+  const [niche, setNiche] = useState(profile?.niche || "");
+  const [sort, setSort] = useState("الأكثر طلباً");
+  const [busy, setBusy] = useState(false);
+  const SORTS = ["الأكثر طلباً", "الأسرع انتشاراً", "الأعلى قيمة", "الأسهل تنفيذاً", "الأكثر تميزاً"];
+  const run = async () => {
+    if (!niche.trim()) return;
+    setBusy(true);
+    const sys = `أنت منتج محتوى استراتيجي. ابتكر 8 أفكار فيديو لمجال "${niche}" مرتبة بمنطق "${sort}".
+لكل فكرة:
+🎯 عنوان جذاب (للفيديو)
+📌 عنوان SEO بديل
+💡 لماذا ستنجح (3 أسباب محددة)
+🪝 الهوك المقترح (جملة واحدة)
+👥 الجمهور المستهدف الدقيق
+⏱️ الطول المثالي
+📊 مستوى الصعوبة: سهل/متوسط/صعب
+رتّبها من الأقوى للأضعف مع التبرير.`;
+    try {
+      const r = await ai(sys, `النيش: ${niche}`, 3000);
+      set("ideas", r); log(`💡 أفكار: ${niche}`);
+    } catch (e) { set("ideas", `⚠️ خطأ: ${e.message}`); }
+    setBusy(false);
+  };
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">💡 مولّد الأفكار الذكي</div>
+        <div className="col">
+          <div>
+            <label>المجال</label>
+            <input value={niche} onChange={e => setNiche(e.target.value)} placeholder="مثال: تطوير الذات، الاستثمار، الطبخ الصحي..." />
+          </div>
+          <div>
+            <label>ترتيب الأفكار حسب</label>
+            <div className="chips">
+              {SORTS.map(s => <div key={s} className={`chip ${sort === s ? "on" : ""}`} onClick={() => setSort(s)}>{s}</div>)}
+            </div>
+          </div>
+          <button className="btn btn-p" onClick={run} disabled={busy || !niche.trim()}>
+            {busy ? <><Spinner /> جارٍ التوليد…</> : "💡 ولّد 8 أفكار"}
+          </button>
+        </div>
+      </div>
+      {busy && <div className="card"><LoadRow /></div>}
+      {!busy && R.ideas && <div className="card"><CopyBox text={R.ideas} label="💡 8 أفكار مرتبة استراتيجياً" /></div>}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   RIVALS
+══════════════════════════════════════════════════════════════ */
+function Rivals({ R, set, log }) {
+  const [rival, setRival] = useState(""); const [niche, setNiche] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    if (!rival.trim()) return;
+    setBusy(true);
+    const sys = `أنت محلل استراتيجي لقنوات يوتيوب.
+حلّل نجاح المنافس "${rival}" وقدّم:
+1. 🏆 لماذا نجح؟ (5 أسباب جوهرية)
+2. 🎭 سر سكربتاته: الأسلوب، المحركات النفسية، اللغة
+3. 😤 نقاط ضعفه وفجواته
+4. 🚀 استراتيجية للتفوق (4 خطوات عملية قابلة للتطبيق)
+5. 💎 الفجوة التي يمكن استغلالها الآن
+6. ⚡ الموضوع التالي الذي يجب أن تسبقه فيه
+كن محدداً جداً، لا نصائح عامة.`;
+    try {
+      const r = await ai(sys, `المنافس: ${rival}\nالنيش: ${niche || "غير محدد"}`, 2500);
+      set("rivals", r); log(`🎯 تحليل منافس: ${rival}`);
+    } catch (e) { set("rivals", `⚠️ خطأ: ${e.message}`); }
+    setBusy(false);
+  };
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">🎯 تحليل المنافسين — تفوّق لا تقلّد</div>
+        <div className="col">
+          <div className="g2">
+            <div>
+              <label>اسم القناة أو الصانع</label>
+              <input value={rival} onChange={e => setRival(e.target.value)} placeholder="مثال: قناة X، أو 'قنوات الـ Self-help الكبيرة'" />
+            </div>
+            <div>
+              <label>النيش (للتدقيق)</label>
+              <input value={niche} onChange={e => setNiche(e.target.value)} placeholder="مثال: تطوير الذات، الاستثمار..." />
+            </div>
+          </div>
+          <button className="btn btn-p" onClick={run} disabled={busy || !rival.trim()}>
+            {busy ? <><Spinner /> جارٍ التحليل…</> : "🎯 حلّل وتفوّق"}
+          </button>
+        </div>
+      </div>
+      {busy && <div className="card"><LoadRow /></div>}
+      {!busy && R.rivals && <div className="card"><CopyBox text={R.rivals} label="🎯 تحليل المنافس + استراتيجية التفوق" /></div>}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   AUDIENCE
+══════════════════════════════════════════════════════════════ */
+function Audience({ R, set, log }) {
+  const [comments, setComments] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    if (!comments.trim()) return;
+    setBusy(true);
+    const sys = `أنت خبير تحليل جمهور يوتيوب. حلّل التعليقات واستخرج:
+1. 📊 المشاعر السائدة مع نسبة مئوية (إيجابي/محايد/سلبي/متشوق)
+2. 🎯 أكثر 5 مواضيع يطلبها الجمهور (مرتبة حسب التكرار)
+3. 💔 أعمق 3 نقاط ألم يعبّر عنها الجمهور
+4. 🎬 نوع المحتوى الذي يريده الجمهور فعلاً
+5. 💎 موضوع الفيديو المثالي التالي بناءً على التعليقات
+6. 📝 رسالة كتبها الجمهور دون أن يعرفوا (الشعور الجماعي)
+7. 🌟 المشاهد الأكثر قيمة في قاعدتك (صوّره بدقة)`;
+    try {
+      const r = await ai(sys, `التعليقات:\n${comments}`, 2500);
+      set("audience", r); log("👥 تحليل صوت الجمهور");
+    } catch (e) { set("audience", `⚠️ خطأ: ${e.message}`); }
+    setBusy(false);
+  };
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">👥 صوت الجمهور — من التعليقات الحقيقية</div>
+        <div className="al al-i" style={{ marginBottom: 14 }}>الصق 10–50 تعليقاً من فيديوهاتك لاستخراج رؤى عميقة عن جمهورك الحقيقي.</div>
+        <div className="col">
+          <SmartArea value={comments} onChange={e => setComments(e.target.value)} label="التعليقات" rows={9} placeholder="الصق هنا تعليقات من فيديوهاتك على يوتيوب..." />
+          <button className="btn btn-p" onClick={run} disabled={busy || !comments.trim()}>
+            {busy ? <><Spinner /> جارٍ التحليل…</> : "👥 حلّل صوت جمهوري"}
+          </button>
+        </div>
+      </div>
+      {busy && <div className="card"><LoadRow /></div>}
+      {!busy && R.audience && <div className="card"><CopyBox text={R.audience} label="👥 رؤى جمهورك العميقة" /></div>}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SIMULATE
+══════════════════════════════════════════════════════════════ */
+function Simulate({ R, set, log }) {
+  const [script, setScript] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    if (!script.trim()) return;
+    setBusy(true);
+    const sys = `أنت محاكي متخصص لردود فعل مشاهدي يوتيوب الحقيقيين. جسّد 3 شخصيات:
+
+🏃 المشاهد العابر (فتح بالصدفة من التوصيات):
+• هل يكمل أم يغادر خلال 15 ثانية؟
+• الجملة بالضبط التي أوقفته أو جعلته يغادر
+• نسبة احتمالية الإكمال: X%
+• ردة فعله في التعليقات لو أكمل
+
+🤔 المشاهد المهتم (يبحث عن هذا الموضوع):
+• هل وجد ما يريد؟
+• أكثر لحظة استفادها
+• ما الذي خذله (إن وجد)
+• هل سيشترك؟ لماذا؟
+
+❤️ المشاهد المخلص (يتابع القناة من قبل):
+• هل فوق توقعاته أم دونها؟
+• ما الذي سيكتبه في التعليقات بالضبط
+• هل سيشاركه؟ مع من ولماذا؟
+
+🎯 الخلاصة: التقييم الإجمالي من المشاهدين الثلاثة + التوصية الأهم`;
+    try {
+      const r = await ai(sys, script, 2800);
+      set("simulate", r); log("🎭 محاكاة 3 مشاهدين");
+    } catch (e) { set("simulate", `⚠️ خطأ: ${e.message}`); }
+    setBusy(false);
+  };
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">🎭 محاكاة ردود فعل 3 مشاهدين</div>
+        <div className="col">
+          <SmartArea value={script} onChange={e => setScript(e.target.value)} label="السكربت" rows={8} placeholder="الصق سكربتك لمحاكاة ردود فعل 3 نماذج مشاهدين..." />
+          <button className="btn btn-p" onClick={run} disabled={busy || !script.trim()}>
+            {busy ? <><Spinner /> جارٍ المحاكاة…</> : "🎭 حاكِ ردود الفعل"}
+          </button>
+        </div>
+      </div>
+      {busy && <div className="card"><LoadRow /></div>}
+      {!busy && R.simulate && <div className="card"><CopyBox text={R.simulate} label="🎭 ردود فعل 3 مشاهدين" /></div>}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   TRENDS
+══════════════════════════════════════════════════════════════ */
+function Trends({ R, set, log }) {
+  const [niche, setNiche] = useState(""); const [busy, setBusy] = useState(false);
+  const run = async () => {
+    if (!niche.trim()) return;
+    setBusy(true);
+    const sys = `أنت محلل ترندات يوتيوب عربي استراتيجي متخصص في "${niche}".
+قدّم:
+1. 🚀 فرصة الـ 72 ساعة — ترند مشتعل يجب نشره الآن مع سبب الإلحاحية
+2. 📅 خطة محتوى 4 أسابيع مبنية على توقعات الترندات (أسبوع بأسبوع)
+3. 🌲 3 موضوعات دائمة الخضرة بزخم دائم (لا تنتهي)
+4. ⚠️ 3 موضوعات انتهى ترندها — تجنّبها الآن
+5. 💎 موضوع غير مكتشف بإمكانية انتشار عالية جداً
+6. 🔑 الكلمة المفتاحية الذهبية في هذا النيش الآن`;
+    try {
+      const r = await ai(sys, `النيش: ${niche}`, 2800);
+      set("trends", r); log(`📡 رادار ترندات: ${niche}`);
+    } catch (e) { set("trends", `⚠️ خطأ: ${e.message}`); }
+    setBusy(false);
+  };
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">📡 رادار الترندات — فرصة الـ 72 ساعة</div>
+        <div className="col">
+          <div>
+            <label>المجال</label>
+            <input value={niche} onChange={e => setNiche(e.target.value)} placeholder="مثال: تطوير الذات، العملات الرقمية، الذكاء الاصطناعي..." />
+          </div>
+          <button className="btn btn-p" onClick={run} disabled={busy || !niche.trim()}>
+            {busy ? <><Spinner /> جارٍ المسح…</> : "📡 امسح الترندات"}
+          </button>
+        </div>
+      </div>
+      {busy && <div className="card"><LoadRow /></div>}
+      {!busy && R.trends && <div className="card"><CopyBox text={R.trends} label="📡 رادار الترندات + خطة 4 أسابيع" /></div>}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   BRAIN
+══════════════════════════════════════════════════════════════ */
+function Brain({ R, set, log }) {
+  const [script, setScript] = useState(""); const [busy, setBusy] = useState(false);
+  const METRICS = [
+    { label: "Cognitive Load", desc: "عبء المعالجة المعرفية", color: "#7c6fff" },
+    { label: "Neural Rhythm", desc: "إيقاع التحفيز العصبي", color: "#06b6d4" },
+    { label: "Emotional Peak", desc: "ذروة التأثير العاطفي", color: "#ff4466" },
+    { label: "Peak-End Rule", desc: "قاعدة قمة-نهاية", color: "#f5c518" },
+    { label: "Embodied Cognition", desc: "الإدراك الجسدي المجسّد", color: "#22c55e" },
+    { label: "Semantic Satiation", desc: "تشبع المعنى الدلالي", color: "#f97316" },
+  ];
+  const run = async () => {
+    if (!script.trim()) return;
+    setBusy(true);
+    const sys = `أنت عالم أعصاب متخصص في تأثير المحتوى على الدماغ. قيّم السكربت على 6 مقاييس عصبية علمية مع درجة رقمية واضحة من 100:
+
+1. Cognitive Load (0=ثقيل جداً, 100=خفيف مثالي): هل المحتوى يثقل الدماغ أم يجعل الفهم سهلاً؟
+2. Neural Rhythm (0-100): هل الإيقاع يتناغم مع حالة الدماغ الإيجابية؟
+3. Emotional Peak (0-100): قوة الذروة العاطفية في السكربت
+4. Peak-End Rule (0-100): كيف يتذكر الدماغ آخر لحظة والأقوى لحظة
+5. Embodied Cognition (0-100): مدى تفعيل الحواس الجسدية في الوصف
+6. Semantic Satiation (0-100): مدى تجنب الكلمات المكررة التي تفقد معناها (100=ممتاز)
+
+لكل مقياس: الدرجة + شرح 2-3 جمل علمية + توصية تحسين واحدة.
+الخلاصة: تقييم شامل للتأثير العصبي الكلي.`;
+    try {
+      const r = await ai(sys, script, 2800);
+      set("brain", r); log("🧠 خريطة المخ");
+    } catch (e) { set("brain", `⚠️ خطأ: ${e.message}`); }
+    setBusy(false);
+  };
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">🧠 خريطة المخ — 6 مقاييس عصبية علمية</div>
+        <div className="g3" style={{ marginBottom: 16 }}>
+          {METRICS.map((m, i) => (
+            <div key={i} className="card2" style={{ borderRight: `3px solid ${m.color}` }}>
+              <div style={{ fontSize: ".8rem", fontWeight: 800, color: m.color, marginBottom: 3 }}>{m.label}</div>
+              <div style={{ fontSize: ".71rem", color: "var(--txt2)" }}>{m.desc}</div>
+            </div>
+          ))}
+        </div>
+        <div className="col">
+          <SmartArea value={script} onChange={e => setScript(e.target.value)} label="السكربت" rows={7} placeholder="الصق سكربتك للتحليل العصبي العلمي..." />
+          <button className="btn btn-p" onClick={run} disabled={busy || !script.trim()}>
+            {busy ? <><Spinner /> جارٍ التحليل العصبي…</> : "🧠 حلّل بخريطة المخ"}
+          </button>
+        </div>
+      </div>
+      {busy && <div className="card"><LoadRow /></div>}
+      {!busy && R.brain && <div className="card"><CopyBox text={R.brain} label="🧠 التحليل العصبي العلمي" /></div>}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   GENERATORS
+══════════════════════════════════════════════════════════════ */
+function Generators({ R, set, log }) {
+  const [topic, setTopic] = useState(""); const [gen, setGen] = useState("mirror"); const [busy, setBusy] = useState(false);
+  const GENS = [
+    { id: "mirror", ico: "🪞", lbl: "Mirror Neurons", desc: "الخلايا العصبية المرآتية" },
+    { id: "sensory", ico: "👃", lbl: "Sensory Language", desc: "اللغة الحسية متعددة المحاور" },
+    { id: "peak", ico: "🌋", lbl: "Emotional Peak", desc: "تصميم الذروة العاطفية" },
+    { id: "pattern", ico: "⚡", lbl: "Pattern Interrupt", desc: "كسر النمط المعرفي" },
+    { id: "dopamine", ico: "🎲", lbl: "Dopamine Surprise", desc: "مفاجأة الدوبامين" },
+  ];
+  const SYS = {
+    mirror: `أنت خبير Mirror Neurons في المحتوى العربي. اكتب 3 مقدمات سكربت تُفعّل الخلايا المرآتية عبر:
+• أفعال جسدية محسوسة مرئية ("تخيّل يدك تمسك...")
+• تجارب مشتركة عميقة ("كلنا عشنا لحظة...")
+• محاكاة حركية دقيقة ("شعرت بثقل الإخفاق...")
+لكل مقدمة: الأسلوب المستخدم + سبب تفعيله للمرآة العصبية.`,
+    sensory: `أنت خبير Sensory Language في المحتوى. اكتب 3 فقرات سكربت تُشغّل 5 حواس في آنٍ واحد (بصر/سمع/لمس/شم/ذوق) مع الإشارة لكل حاسة بين قوسين. ثم اكتب 10 جمل حسية جاهزة للاستخدام.`,
+    peak: `أنت مصمم Emotional Peak في يوتيوب. صمّم 3 ذروات عاطفية مختلفة:
+• بناء التوتر التدريجي (التصعيد)
+• نقطة الانفجار (الذروة)
+• التحرر والارتياح (النزول)
+لكل ذروة: التقنية المستخدمة + المحرك النفسي + الجمل الفعلية.`,
+    pattern: `أنت خبير Pattern Interrupt في المحتوى العربي. اكتب 5 Pattern Interrupts قوية جداً باللغة العربية:
+كل واحد يكسر تدفق الدماغ التلقائي ويجبر المشاهد على إعادة التركيز.
+أنواع مختلفة: سؤال صادم / إحصائية مفاجئة / تناقض / إعادة تأطير / تحدٍّ مباشر.`,
+    dopamine: `أنت خبير Dopamine Surprise في المحتوى. اكتب 5 لحظات دوبامين لفيديو عن الموضوع:
+1. مفاجأة في المنتصف لم يتوقعها أحد
+2. وعد مؤجل يُستحق الانتظار
+3. كشف مدهش يقلب المفاهيم
+4. ربط غريب ومبتكر بين فكرتين
+5. نهاية تكافئ الصبر بشكل استثنائي
+لكل لحظة: الجمل الفعلية + توقيتها في الفيديو.`,
+  };
+  const run = async () => {
+    if (!topic.trim()) return;
+    setBusy(true);
+    const key = "gen_" + gen;
+    try {
+      const r = await ai(SYS[gen], `الموضوع: ${topic}`, 2200);
+      set(key, r); log(`⚗️ ${GENS.find(g => g.id === gen)?.lbl}: ${topic}`);
+    } catch (e) { set(key, `⚠️ خطأ: ${e.message}`); }
+    setBusy(false);
+  };
+  const cur = GENS.find(g => g.id === gen);
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">⚗️ المولدات النفسية الخمسة</div>
+        <div className="g3" style={{ marginBottom: 16 }}>
+          {GENS.map(g => (
+            <div key={g.id} className={`gcard ${gen === g.id ? "on" : ""}`} onClick={() => setGen(g.id)}>
+              <div className="gcard-ico">{g.ico}</div>
+              <div className="gcard-lbl">{g.lbl}</div>
+              <div className="gcard-desc">{g.desc}</div>
+            </div>
+          ))}
+        </div>
+        <div className="al al-i" style={{ marginBottom: 14 }}>المولد المختار: <strong>{cur?.ico} {cur?.lbl}</strong> — {cur?.desc}</div>
+        <div className="col">
+          <div>
+            <label>الموضوع</label>
+            <input value={topic} onChange={e => setTopic(e.target.value)} placeholder="مثال: التغلب على الكسل، النجاح المالي، الخوف من الفشل..." />
+          </div>
+          <button className="btn btn-p" onClick={run} disabled={busy || !topic.trim()}>
+            {busy ? <><Spinner /> جارٍ التوليد…</> : `⚗️ فعّل ${cur?.lbl}`}
+          </button>
+        </div>
+      </div>
+      {busy && <div className="card"><LoadRow /></div>}
+      {!busy && R["gen_" + gen] && <div className="card"><CopyBox text={R["gen_" + gen]} label={`⚗️ ${cur?.ico} ${cur?.lbl}`} /></div>}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   VOICE
+══════════════════════════════════════════════════════════════ */
+function Voice({ R, set, log, profile }) {
+  const [scripts, setScripts] = useState(""); const [busy, setBusy] = useState(false);
+  const [history, setHistory] = useState(DB.get("voiceSig", []));
+  const run = async () => {
+    if (!scripts.trim()) return;
+    setBusy(true);
+    const sys = `أنت محلل بصمة الصوت في المحتوى العربي على يوتيوب.
+حلّل هذه السكربتات واستخرج:
+1. 🎤 بصمة الصوت الفريدة — الأسلوب، الإيقاع، طريقة البناء
+2. 🔑 المفردات التوقيعية (10 كلمات/عبارات لا تجدها إلا عنده)
+3. 🧠 المحرك النفسي السائد في هذا الصوت
+4. 🗣️ اللهجة والطابع اللغوي الدقيق
+5. 💪 نقاط القوة الأسلوبية الفريدة
+6. ⚠️ التكرارات والعادات اللغوية التي تحتاج تنويعاً
+7. ✅ التوصية التراكمية: كيف تطوّر بصمتك للمرحلة القادمة؟
+8. 🔤 تصحيحات لهجية إن وُجدت أخطاء`;
+    try {
+      const r = await ai(sys, scripts, 2800);
+      set("voice", r);
+      const upd = [{ date: new Date().toISOString(), summary: r.slice(0, 120) }, ...history].slice(0, 5);
+      DB.set("voiceSig", upd); setHistory(upd);
+      log("🎤 تحليل بصمة الصوت");
+    } catch (e) { set("voice", `⚠️ خطأ: ${e.message}`); }
+    setBusy(false);
+  };
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">🎤 بصمة الصوت + التوصية التراكمية</div>
+        <div className="al al-w" style={{ marginBottom: 14 }}>الصق 2-3 سكربتات من إنتاجك للحصول على تحليل تراكمي أدق لبصمتك الفريدة.</div>
+        <div className="col">
+          <SmartArea value={scripts} onChange={e => setScripts(e.target.value)} label="سكربتاتك (2-3 نماذج)" rows={9} placeholder="الصق هنا نماذج من سكربتاتك لاستخراج بصمتك..." />
+          <button className="btn btn-p" onClick={run} disabled={busy || !scripts.trim()}>
+            {busy ? <><Spinner /> جارٍ الاستخراج…</> : "🎤 استخرج بصمتي"}
+          </button>
+        </div>
+      </div>
+      {busy && <div className="card"><LoadRow /></div>}
+      {!busy && R.voice && <div className="card"><CopyBox text={R.voice} label="🎤 بصمتك الصوتية الفريدة" /></div>}
+      {history.length > 0 && (
+        <div className="card">
+          <div className="ctitle">📈 سجل تحليلات بصمتك (محفوظ في الذاكرة)</div>
+          <div className="col" style={{ gap: 8 }}>
+            {history.map((h, i) => (
+              <div key={i} className="card2">
+                <div style={{ fontSize: ".7rem", color: "var(--txt3)", marginBottom: 4 }}>{new Date(h.date).toLocaleDateString("ar-SA")}</div>
+                <div style={{ fontSize: ".8rem", color: "var(--txt2)" }}>{h.summary}…</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   LAB
+══════════════════════════════════════════════════════════════ */
+function Lab({ R, set, log }) {
+  const [topic, setTopic] = useState(""); const [done, setDone] = useState(DB.get("labDone", {})); const [busy, setBusy] = useState(false);
+  useEffect(() => { DB.set("labDone", done); }, [done]);
+  const PHASES = [
+    { id: 0, label: "1️⃣ الفرضية", sys: `أنت باحث محتوى علمي. ضع فرضية بحثية لاختبار فاعلية سكربت عن "{T}": المتغيرات المستقلة والتابعة، مقاييس النجاح، الفرضية الصفرية والبديلة.` },
+    { id: 1, label: "2️⃣ التجربة", sys: `صمّم تجربة عملية لاختبار سكربت يوتيوب عن "{T}": المجموعات، طريقة القياس، الجدول الزمني، معايير الإيقاف أو الاستمرار.` },
+    { id: 2, label: "3️⃣ A/B Hooks", sys: `اكتب 4 نسخ (A/B/C/D) من الهوك لفيديو عن "{T}". لكل نسخة: الزاوية المستخدمة، المحرك النفسي، الهوك كاملاً، توقع النتيجة مع سبب.` },
+    { id: 3, label: "4️⃣ التحليل", sys: `قدّم إطار تحليل بيانات لاختبار A/B لسكربت عن "{T}": KPIs، كيف تفسر كل نتيجة، متى تعلن الفائز، احتمالات فشل الاختبار.` },
+    { id: 4, label: "5️⃣ التوصية", sys: `بناءً على المنهجية السابقة لسكربت عن "{T}"، قدّم توصية نهائية شاملة: الهوك الأمثل، التحسينات المُثبَتة، خطة التنفيذ الفعلية.` },
+  ];
+  const runPhase = async (ph) => {
+    if (!topic.trim() || busy) return;
+    setBusy(true);
+    const context = Object.entries(done).map(([k, v]) => `المرحلة ${parseInt(k) + 1}:\n${v}`).join("\n\n");
+    const sys = ph.sys.replace(/\{T\}/g, topic);
+    try {
+      const r = await ai(sys, context ? `السياق:\n${context}\n\nالموضوع: ${topic}` : `الموضوع: ${topic}`, 2200);
+      const nd = { ...done, [ph.id]: r };
+      setDone(nd); set("lab_" + ph.id, r);
+      log(`🧪 مختبر المرحلة ${ph.id + 1}`);
+    } catch (e) { setDone(p => ({ ...p, [ph.id]: `⚠️ خطأ: ${e.message}` })); }
+    setBusy(false);
+  };
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">🧪 المختبر العلمي — 5 مراحل</div>
+        <div className="col">
+          <div>
+            <label>موضوع الاختبار</label>
+            <input value={topic} onChange={e => setTopic(e.target.value)} placeholder="مثال: فيديو عن 'كيف تتوقف عن التسويف نهائياً'" />
+          </div>
+          <div className="phase-steps">
+            {PHASES.map(ph => (
+              <button key={ph.id} className={`pstep ${done[ph.id] ? "done" : ""}`} onClick={() => runPhase(ph)} disabled={busy || !topic.trim()}>
+                {ph.label}
+              </button>
+            ))}
+          </div>
+          {busy && <LoadRow />}
+        </div>
+      </div>
+      {Object.entries(done).map(([k, v]) => (
+        <div key={k} className="card">
+          <CopyBox text={v} label={PHASES[parseInt(k)]?.label} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SECRETS
+══════════════════════════════════════════════════════════════ */
+function Secrets() {
+  const SECRETS = [
+    { ico: "🎯", t: "قانون الـ 15 ثانية", b: "المشاهد يقرر في أول 15 ثانية إذا سيكمل أم لا. هوكك يجب أن يضم: ألم حاضر + وعد بحل + سبب قوي للبقاء. بدون الثلاثة معاً — الغالبية تغادر." },
+    { ico: "🧲", t: "مبدأ الخسارة × 2.5", b: "الخوف من فقدان شيء يحرّك الإنسان 2.5 مرة أكثر من الأمل في كسبه. ابدأ دائماً بما سيخسره المشاهد لو لم يشاهد حتى النهاية." },
+    { ico: "🔄", t: "حلقة التشويق المفتوحة", b: "افتح سؤالاً في الدقيقة 1 ولا تغلقه إلا في الدقيقة 7+. الدماغ لا يرتاح مع أسئلة معلّقة (Zeigarnik Effect)، فيكمل الفيديو قسراً." },
+    { ico: "📊", t: "قاعدة الـ 3", b: "الدماغ يحفظ ثلاث معلومات بسهولة ويتشتت عند أربعة. بنِّ سكربتك على 3 نقاط رئيسية دائماً — لا أقل ولا أكثر." },
+    { ico: "🎭", t: "التناقض الجذاب", b: "أقوى العناوين تحتوي تناقضاً صريحاً: 'لماذا النوم أكثر يجعلك أكثر نشاطاً'. التناقض = فضول فوري غير مقاوَم." },
+    { ico: "🌊", t: "تنفّس السكربت", b: "السكربت الجيد يتنفس: جملة قصيرة. ثم جملة أطول تشرح. ثم جملة قصيرة تضرب. ثم راحة. الإيقاع يبقي الدماغ منبّهاً دون إرهاق." },
+    { ico: "🔮", t: "وعد التحول", b: "المشاهد لا يريد معلومة — يريد أن يتحول من حالة A إلى B. صوِّر الحالة B بوضوح شديد ودقة حسية. المشاهد يتخيل نفسه فيها." },
+    { ico: "👁️", t: "اختبار المشاهد الأعمى", b: "اقرأ سكربتك بصوت عالٍ دون تعابير وجه أو إيماءات. إذا كان مقنعاً = ممتاز. إذا احتاج حركة جسد = أعد الكتابة. السكربت القوي يعمل وحده." },
+  ];
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">🏆 أسرار السكربتات المليونية</div>
+        <div className="al al-w">مستخلصة من تحليل مئات الفيديوهات التي تجاوزت المليون مشاهدة في المحتوى العربي.</div>
+      </div>
+      <div className="g2">
+        {SECRETS.map((s, i) => (
+          <div key={i} className="card">
+            <div className="scard">
+              <div className="scard-ico">{s.ico}</div>
+              <div>
+                <div className="scard-title">{s.t}</div>
+                <div className="scard-body">{s.b}</div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   ROADMAP
+══════════════════════════════════════════════════════════════ */
+function Roadmap({ R, set, log }) {
+  const [niche, setNiche] = useState(""); const [curr, setCurr] = useState("0"); const [busy, setBusy] = useState(false);
+  const run = async () => {
+    if (!niche.trim()) return;
+    setBusy(true);
+    const sys = `أنت مرشد يوتيوب للمبتدئين. ارسم خارطة طريق واضحة وعملية 100% للوصول من ${curr} مشترك إلى 1000 في مجال "${niche}":
+1. 🎯 الأسبوع 1-4: أساسيات البناء (ماذا تفعل بالضبط كل يوم)
+2. 📈 الأسبوع 5-8: بناء الزخم والمعدل
+3. 🚀 الأسبوع 9-12: الانتشار والنمو
+4. 🎬 نوع المحتوى المثالي للبداية في هذا النيش
+5. ❌ أهم 3 أخطاء مميتة يرتكبها المبتدئون تجنّبها
+6. 📊 المقاييس الأسبوعية التي يجب متابعتها (وليس مقاييس أخرى)
+7. 💡 السر الذي يجهله 95% من المبتدئين في هذا النيش
+كن محدداً جداً، لا نصائح عامة تصلح لأي مجال.`;
+    try {
+      const r = await ai(sys, `النيش: ${niche}\nالمشتركون الحاليون: ${curr}`, 2800);
+      set("roadmap", r); log("🗺️ خارطة طريق");
+    } catch (e) { set("roadmap", `⚠️ خطأ: ${e.message}`); }
+    setBusy(false);
+  };
+  return (
+    <div className="col">
+      <div className="card">
+        <div className="stitle">🗺️ خارطتي — من 0 إلى 1000 مشترك</div>
+        <div className="col">
+          <div>
+            <label>مجال القناة</label>
+            <input value={niche} onChange={e => setNiche(e.target.value)} placeholder="مثال: تطوير الذات، الطبخ، الألعاب، السفر..." />
+          </div>
+          <div>
+            <label>وضعك الحالي</label>
+            <div className="chips">
+              {["0", "1-50", "50-200", "200-500", "500+"].map(c => (
+                <div key={c} className={`chip ${curr === c ? "on" : ""}`} onClick={() => setCurr(c)}>{c} مشترك</div>
+              ))}
+            </div>
+          </div>
+          <button className="btn btn-p" onClick={run} disabled={busy || !niche.trim()}>
+            {busy ? <><Spinner /> جارٍ رسم الخارطة…</> : "🗺️ ارسم خارطتي"}
+          </button>
+        </div>
+      </div>
+      {busy && <div className="card"><LoadRow /></div>}
+      {!busy && R.roadmap && <div className="card"><CopyBox text={R.roadmap} label="🗺️ خارطة طريقك التفصيلية" /></div>}
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   COACH
+══════════════════════════════════════════════════════════════ */
+function Coach({ chat, setChat, profile }) {
+  const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
+  const endRef = useRef(null);
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [chat, busy]);
+  const send = async () => {
+    if (!msg.trim() || busy) return;
+    const userMsg = msg.trim(); setMsg("");
+    const newChat = [...chat, { role: "user", content: userMsg }];
+    setChat(newChat); DB.set("coachChat", newChat);
+    setBusy(true);
+    const sys = `أنت "كوتش يوتيوب" — مدرب شخصي محترف متخصص في صناعة المحتوى العربي.
+${profile ? `معلومات مستخدمك (محفوظة في ذاكرتك دائماً):
+• الاسم: ${profile.name}
+• المجال: ${profile.niche}
+• حجم القناة: ${profile.size}
+• هدفه: ${profile.goal}
+• أسلوبه: ${profile.style}` : ""}
+
+أسلوبك الثابت:
+✅ محفّز وصريح وعملي — تعطي نصائح مخصصة لهذا الشخص بالذات
+✅ تتذكر كل ما قاله في هذه الجلسة وتبني عليه
+✅ تتحداه بأسئلة تجعله يفكر عمقاً
+✅ تحتفل بإنجازاته وتعترف بمشاعره
+✅ كل نصيحة قابلة للتطبيق اليوم قبل الغد
+❌ لا نصائح عامة — كل شيء مخصص له
+❌ لا تثبّطه — حتى النقد يكون بنّاءً`;
+    try {
+      const r = await aiChat(sys, newChat.map(m => ({ role: m.role, content: m.content })), 1200);
+      const updated = [...newChat, { role: "assistant", content: r }];
+      setChat(updated); DB.set("coachChat", updated);
+    } catch (e) {
+      const updated = [...newChat, { role: "assistant", content: `⚠️ خطأ: ${e.message}` }];
+      setChat(updated); DB.set("coachChat", updated);
+    }
+    setBusy(false);
+  };
+  const STARTERS = [
+    "ما أكبر تحدٍّ يواجهني الآن؟", "كيف أحسّن هوك سكربتاتي؟",
+    "لماذا مشاهداتي لا تتحول لمشتركين؟", "ما الذي أفعله خطأ في سكربتاتي؟",
+  ];
+  return (
+    <div className="col">
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+          <div className="ctitle" style={{ margin: 0 }}>🎙️ جلستك مع الكوتش الشخصي</div>
+          <button className="btn btn-s btn-sm" onClick={() => { if (confirm("مسح جلسة الكوتش؟")) { setChat([]); DB.set("coachChat", []); } }}>
+            مسح الجلسة
+          </button>
+        </div>
+        {chat.length === 0 && (
+          <div className="col" style={{ marginBottom: 14 }}>
+            <div className="al al-s">
+              👋 مرحباً {profile?.name || ""}! أنا كوتشك الشخصي. أتذكر كل شيء عنك — أخبرني أين أنت الآن وما الذي تريد تحقيقه، وسأكون صريحاً معك.
+            </div>
+            <div>
+              <div style={{ fontSize: ".75rem", color: "var(--txt2)", marginBottom: 7 }}>🚀 ابدأ بسؤال:</div>
+              <div className="chips">
+                {STARTERS.map(s => <div key={s} className="chip" onClick={() => setMsg(s)}>{s}</div>)}
+              </div>
+            </div>
+          </div>
+        )}
+        <div className="chat-wrap">
+          <div className="chat-msgs">
+            {chat.map((m, i) => (
+              <div key={i} className={`cmsg ${m.role === "user" ? "u" : "a"}`}>
+                {m.role === "assistant" && <div className="cmsg-lbl">🎙️ الكوتش</div>}
+                {m.content}
+              </div>
+            ))}
+            {busy && (
+              <div className="cmsg a">
+                <div className="cmsg-lbl">🎙️ الكوتش</div>
+                <div style={{ display: "flex", gap: 7, alignItems: "center", color: "var(--txt2)" }}><Spinner /> يفكر الكوتش…</div>
+              </div>
+            )}
+            <div ref={endRef}></div>
+          </div>
+          <div className="chat-input">
+            <input value={msg} onChange={e => setMsg(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && !e.shiftKey && send()}
+              placeholder="اكتب رسالتك للكوتش… (Enter للإرسال)" />
+            <button className="btn btn-p" onClick={send} disabled={busy || !msg.trim()}>إرسال</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
